@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local files kept out of git
+.claude/
+PROJECT_PROPOSAL.md
