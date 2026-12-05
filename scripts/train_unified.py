@@ -1,35 +1,45 @@
-"""Test run: train System A (one PPO bot) against 3 random bots.
+"""Train System A (one PPO bot) against 3 random bots.
 
-Run from the repo root:
-    .venv/bin/python -m scripts.train_unified
+Run from the repo root, for example:
+    .venv/bin/python -m scripts.train_unified --name unified
 
-Watch rollout/ep_rew_mean (average reward over the last 100 hands).
-Random play gets about -0.25 (6.5 points / 26); it should climb above that.
+Everything for a run is saved in runs/<name>/: the bot (model.zip), the numbers
+for each round (progress.csv) and the curves for tensorboard.
+Watch rollout/ep_rew_mean: random play gets about -0.25 and it should climb.
+Watch train/approx_kl too: it should stay around 0.01-0.05.
 
 To see the curves, run this in a second terminal and open http://localhost:6006
-    .venv/bin/tensorboard --logdir runs/tensorboard
+    .venv/bin/tensorboard --logdir runs
 """
 
+import argparse
+
 from sb3_contrib import MaskablePPO
+from stable_baselines3.common.logger import configure
 
 from src.envs.hearts_env import HeartsEnv
 from src.opponents.random_bot import RandomBot
 
-STEPS = 200_000  # our bot's moves, about 13,000 hands
-SEED = 0
+parser = argparse.ArgumentParser()
+parser.add_argument("--name", required=True)
+parser.add_argument("--seed", type=int, default=0)
+parser.add_argument("--steps", type=int, default=200_000)  # our bot's moves, about 13,000 hands
+args = parser.parse_args()
 
-env = HeartsEnv([RandomBot(SEED + i) for i in (1, 2, 3)])
+env = HeartsEnv([RandomBot(args.seed + i) for i in (1, 2, 3)])
 
-# Everything not set here stays at the library defaults
 model = MaskablePPO(
     "MlpPolicy",
     env,
     gamma=1.0,  # no discount: every move is judged by the final score
+    n_epochs=4,  # read each round 4 times, not the default 10, which changed the bot too much
     policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256])),  # player and guesser
-    seed=SEED,
+    seed=args.seed,
     verbose=1,
-    tensorboard_log="runs/tensorboard",
 )
-model.learn(total_timesteps=STEPS, tb_log_name="unified_test")
-model.save("runs/unified_test")
-print("saved to runs/unified_test.zip")
+
+folder = f"runs/{args.name}"
+model.set_logger(configure(folder, ["stdout", "csv", "tensorboard"]))
+model.learn(total_timesteps=args.steps)
+model.save(f"{folder}/model")
+print(f"saved to {folder}/model.zip")
