@@ -222,3 +222,4 @@ __marimo__/
 # Local files kept out of git
 .claude/
 PROJECT_PROPOSAL.md
+runs/
