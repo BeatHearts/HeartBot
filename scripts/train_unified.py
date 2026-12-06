@@ -7,6 +7,8 @@ Opponents (--opponents):
     random    3 random bots, only to test that training works
     selfplay  3 saved copies of our bot, picked again each hand (src/opponents/copy_pool.py)
 
+Training length (--hands) is counted in hands, not moves, so A and B get the same budget.
+
 Everything for a run is saved in runs/<name>/: the bot (model.zip), the numbers
 for each round (progress.csv), the curves for tensorboard, and a copy of the bot
 every 20,000 moves (copies/).
@@ -25,21 +27,21 @@ To see the curves, run this in a second terminal and open http://localhost:6006
 import argparse
 import os
 
-from sb3_contrib import MaskablePPO
 from sb3_contrib.common.maskable.callbacks import MaskableEvalCallback
-from stable_baselines3.common.callbacks import CheckpointCallback
+from stable_baselines3.common.callbacks import CheckpointCallback, StopTrainingOnMaxEpisodes
 from stable_baselines3.common.logger import configure
 from stable_baselines3.common.monitor import Monitor
 
 from src.envs.hearts_env import HeartsEnv
 from src.opponents.copy_pool import CopyPool
 from src.opponents.random_bot import RandomBot
+from src.ppo import make_ppo
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--name", required=True)
 parser.add_argument("--opponents", required=True, choices=["random", "selfplay"])
 parser.add_argument("--seed", type=int, default=0)
-parser.add_argument("--steps", type=int, default=200_000)  # our bot's moves, about 13,000 hands
+parser.add_argument("--hands", type=int, default=13_000)  # about 200,000 moves, like our test runs
 args = parser.parse_args()
 
 folder = f"runs/{args.name}"
@@ -53,15 +55,7 @@ if args.opponents == "random":
 else:
     env = HeartsEnv(CopyPool(copies).pick)
 
-model = MaskablePPO(
-    "MlpPolicy",
-    env,
-    gamma=1.0,  # no discount: every move is judged by the final score
-    n_epochs=4,  # read each round 4 times, not the default 10, which changed the bot too much
-    policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256])),  # player and guesser
-    seed=args.seed,
-    verbose=1,
-)
+model = make_ppo(env, args.seed)  # the PPO settings are in src/ppo.py
 model.set_logger(configure(folder, ["stdout", "csv", "tensorboard"]))
 
 model.save(f"{copies}/copy_0_steps")  # the untrained bot is the first copy
@@ -73,6 +67,8 @@ eval_env.reset(seed=1000)  # the same test deals in every run
 evaluate = MaskableEvalCallback(eval_env, eval_freq=20_000, n_eval_episodes=500,
                                 deterministic=False)  # sample cards, like in training
 
-model.learn(total_timesteps=args.steps, callback=[save_copies, evaluate])
+# Stop after --hands finished hands. The move limit is just set too high to matter.
+stop = StopTrainingOnMaxEpisodes(max_episodes=args.hands, verbose=1)
+model.learn(total_timesteps=10**9, callback=[save_copies, evaluate, stop])
 model.save(f"{folder}/model")
 print(f"saved to {folder}/model.zip")
