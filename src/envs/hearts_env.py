@@ -19,9 +19,8 @@ NUM_CARDS = 52
 
 class HeartsEnv(gym.Env):
     def __init__(self, opponents):
-        # opponents[0] sits on our left, [1] across, [2] on our right
-        if len(opponents) != 3:
-            raise ValueError("need exactly 3 opponents")
+        # opponents: a list of 3 bots, or a function that picks 3 bots for each new hand.
+        # The first sits on our left, the second across, the third on our right.
         self.opponents = opponents
         self.game = pyspiel.load_game("hearts")
         self.observation_space = gym.spaces.Box(0, 1, (ENCODING_SIZE,), np.float32)
@@ -31,7 +30,10 @@ class HeartsEnv(gym.Env):
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)  # sets up self.np_random
         self.me = int(self.np_random.integers(4))
-        self.bot_at = {(self.me + 1 + i) % 4: bot for i, bot in enumerate(self.opponents)}
+        bots = self.opponents(self.np_random) if callable(self.opponents) else self.opponents
+        if len(bots) != 3:
+            raise ValueError("need exactly 3 opponents")
+        self.bot_at = {(self.me + 1 + i) % 4: bot for i, bot in enumerate(bots)}
         self.state = self.game.new_initial_state()
         self._play_until_our_turn()
         return encode(self.state, self.me), {}
