@@ -26,6 +26,17 @@ _game = pyspiel.load_game("hearts")
 _observer = make_observation(_game, pyspiel.IIGObservationType(perfect_recall=True))
 
 
+NO_PASS = 0  # a hand's first chance outcome is the pass direction; 0 means no passing
+DEAL_DONE = 53  # moves in the history after the pass direction and the 52 dealt cards
+PASS_DONE = DEAL_DONE + 12  # after all 4 players passed 3 cards each
+
+
+def is_passing(state):
+    """True while the players are still picking cards to pass."""
+    history = state.history()
+    return DEAL_DONE <= len(history) < PASS_DONE and history[0] != NO_PASS
+
+
 def is_penalty(card):
     return card % 4 == HEARTS or card == QUEEN_SPADES
 
