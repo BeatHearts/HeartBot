@@ -6,6 +6,7 @@ Run from the repo root, for example:
 Opponents (--opponents):
     random    3 random bots, only to test that training works
     selfplay  3 saved copies of our bot, picked again each hand (src/opponents/copy_pool.py)
+    mixed     version 2: like selfplay, but in every hand one copy is swapped for a rule bot
 
 Training length (--hands) is counted in hands, not moves, so A and B get the same budget.
 
@@ -35,11 +36,12 @@ from stable_baselines3.common.monitor import Monitor
 from src.envs.hearts_env import HeartsEnv
 from src.opponents.copy_pool import CopyPool
 from src.opponents.random_bot import RandomBot
+from src.opponents.rule_bots import add_rule_bot
 from src.ppo import make_ppo
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--name", required=True)
-parser.add_argument("--opponents", required=True, choices=["random", "selfplay"])
+parser.add_argument("--opponents", required=True, choices=["random", "selfplay", "mixed"])
 parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--hands", type=int, default=13_000)  # about 200,000 moves, like our test runs
 args = parser.parse_args()
@@ -50,10 +52,13 @@ if os.path.exists(folder):
     raise SystemExit(f"{folder} already exists: pick a new --name or delete it")
 copies = f"{folder}/copies"  # copy_0_steps.zip, copy_20000_steps.zip, ...
 
+pool = CopyPool(copies)
 if args.opponents == "random":
     env = HeartsEnv([RandomBot(args.seed + i) for i in (1, 2, 3)])
+elif args.opponents == "selfplay":
+    env = HeartsEnv(pool.pick)
 else:
-    env = HeartsEnv(CopyPool(copies).pick)
+    env = HeartsEnv(lambda rng: add_rule_bot(pool.pick(rng), rng))
 
 model = make_ppo(env, args.seed)  # the PPO settings are in src/ppo.py
 model.set_logger(configure(folder, ["stdout", "csv", "tensorboard"]))

@@ -6,6 +6,9 @@ normal player, the shooter or the blocker, and that one picks the card.
 
 The selector sees the 595 numbers plus a marker of its last choice in this hand.
 At the first trick, that's the passer it picked.
+
+In the rotation, B is HeartsEnv's helper with the learning specialist's spot set
+to None: when the selector picks that spot, the bot being trained makes the move.
 """
 
 import numpy as np
@@ -30,6 +33,11 @@ def selector_obs(numbers, last):
     return np.concatenate([numbers, marker])
 
 
+def load_selector(path):
+    """A saved selector. seed=None: loading must not reset the random numbers (see CopyBot)."""
+    return MaskablePPO.load(path, device="cpu", seed=None)
+
+
 def selector_mask(state):
     """Who the selector may pick now: the passers while passing, otherwise the players."""
     mask = np.zeros(len(SPECIALISTS), dtype=bool)
@@ -39,14 +47,14 @@ def selector_mask(state):
 
 class SystemBBot:
     def __init__(self, selector, specialists):
-        self.selector = selector  # a saved PPO selector (or anything with the same predict)
-        self.specialists = specialists  # 5 bots, in the order of SPECIALISTS
+        self.selector = selector  # a saved PPO selector, or anything with the same predict (None: the bot being trained)
+        self.specialists = specialists  # 5 bots, in the order of SPECIALISTS (None: the bot being trained)
         self.last = {}  # seat -> the selector's last choice for that seat in this hand
 
     @classmethod
     def from_run(cls, run):
         """Load the selector and the 5 specialists saved in a run folder."""
-        selector = MaskablePPO.load(f"{run}/selector/model.zip", device="cpu", seed=None)
+        selector = load_selector(f"{run}/selector/model.zip")
         return cls(selector, [CopyBot(f"{run}/{name}/model.zip") for name in SPECIALISTS])
 
     def choose(self, state):
@@ -57,10 +65,14 @@ class SystemBBot:
             self.last[seat] = None  # the seat's first move of a new hand
         if is_passing(state) and self.last[seat] is not None:
             return self.last[seat]  # passes 2 and 3: the same passer as pass 1
+        if self.selector is None:
+            return None  # the selector is the bot being trained: this choice is its move (SelectorEnv)
         obs = selector_obs(numbers, self.last[seat])
         choice, _ = self.selector.predict(obs, action_masks=selector_mask(state), deterministic=False)
         self.last[seat] = int(choice)
         return self.last[seat]
 
     def pick(self, state):
-        return self.specialists[self.choose(state)].pick(state)
+        choice = self.choose(state)
+        specialist = None if choice is None else self.specialists[choice]
+        return None if specialist is None else specialist.pick(state)  # None: the bot being trained moves

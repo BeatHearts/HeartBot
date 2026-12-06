@@ -2,6 +2,9 @@
 
 Each opponent is the newest copy half the time, otherwise a random one of the
 10 newest copies. Give HeartsEnv the pick function: HeartsEnv(CopyPool(folder).pick)
+
+By default each copy is loaded as a CopyBot (a card-playing bot). For System B's
+selector copies, give load=load_selector (src/system_b.py).
 """
 
 import glob
@@ -19,9 +22,10 @@ def steps(path):
 
 
 class CopyPool:
-    def __init__(self, folder):
+    def __init__(self, folder, load=CopyBot):
         self.folder = folder  # where the training script saves the copies
-        self.loaded = {}  # file -> CopyBot, so each copy is loaded only once
+        self.load = load  # how to load one copy from its file
+        self.loaded = {}  # file -> loaded copy, so each copy is loaded only once
 
     def pick(self, rng):
         files = sorted(glob.glob(f"{self.folder}/copy_*_steps.zip"), key=steps)
@@ -29,7 +33,7 @@ class CopyPool:
         if not recent:
             raise FileNotFoundError(f"no copies in {self.folder}")
         # load new copies, and forget old ones that can't be picked anymore
-        self.loaded = {f: self.loaded.get(f) or CopyBot(f) for f in recent}
+        self.loaded = {f: self.loaded[f] if f in self.loaded else self.load(f) for f in recent}
 
         opponents = []
         for _ in range(3):

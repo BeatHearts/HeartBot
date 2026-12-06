@@ -5,7 +5,7 @@ from src.envs.encoding import encode
 from src.envs.scoring import raw_points
 from src.evaluation import deal, play
 from src.opponents.random_bot import RandomBot
-from src.opponents.rule_bots import CautiousBot, LowBot, ShooterBot, current_trick
+from src.opponents.rule_bots import RULE_BOTS, CautiousBot, LowBot, ShooterBot, add_rule_bot, current_trick
 
 CURRENT = slice(370, 526)  # where the cards on the table sit in the 595 numbers
 game = pyspiel.load_game("hearts")
@@ -40,6 +40,13 @@ def test_shooter_goes_for_the_moon():
     taken = points([ShooterBot(), CautiousBot(), CautiousBot(), CautiousBot()], hands=100)
     assert taken[:, 0].mean() > 15
     assert (taken[:, 0] == 26).sum() >= 10
+
+
+def test_add_rule_bot():
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        bots = add_rule_bot(["copy", "copy", "copy"], rng)
+        assert len(bots) == 3 and sum(bot in RULE_BOTS for bot in bots) == 1
 
 
 def test_cautious_beats_random():

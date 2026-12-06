@@ -81,3 +81,13 @@ class ShooterBot:
         winning = max(rank(card) for card in trick if suit(card) == led)
         best = max(legal, key=rank)
         return best if rank(best) > winning else min(legal, key=rank)  # win it if it can
+
+
+RULE_BOTS = [LowBot(), CautiousBot(), ShooterBot()]
+
+
+def add_rule_bot(bots, rng):
+    """Version 2 training: swap one of the bots, picked at random, for a random rule bot."""
+    bots = list(bots)
+    bots[rng.integers(len(bots))] = RULE_BOTS[rng.integers(len(RULE_BOTS))]
+    return bots

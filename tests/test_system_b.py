@@ -2,9 +2,11 @@ import numpy as np
 import pyspiel
 
 from src.envs.encoding import is_passing
+from src.envs.hearts_env import HeartsEnv
+from src.envs.selector_env import SelectorEnv
 from src.evaluation import deal, play
 from src.opponents.random_bot import RandomBot
-from src.system_b import SystemBBot
+from src.system_b import PASSERS, PLAYERS, SPECIALISTS, SystemBBot
 
 
 class FakeSelector:
@@ -64,3 +66,45 @@ def test_selector_sees_its_last_choice():
         assert not markers[0].any()  # a new hand starts with an empty marker
         for marker, previous in zip(markers[1:], choices[:-1]):
             assert marker[previous] == 1 and marker.sum() == 1
+
+
+def test_learner_moves_when_picked():
+    # B as the env's helper, with the normal player's spot empty
+    learner = SPECIALISTS.index("normal_player")
+    specialists = [RandomBot(i) for i in range(5)]
+    specialists[learner] = None
+    selector = FakeSelector()
+    env = HeartsEnv([RandomBot(11), RandomBot(12), RandomBot(13)], helper=SystemBBot(selector, specialists))
+    rng = np.random.default_rng(0)
+    for seed in range(20):
+        selector.seen = []
+        env.reset(seed=seed)
+        moves, done = 0, False
+        while not done:
+            moves += 1
+            _, _, done, _, _ = env.step(rng.choice(np.flatnonzero(env.action_masks())))
+        choices = [choice for _, choice in selector.seen]
+        # the bot being trained makes exactly the moves where the selector picked its spot
+        assert moves == choices.count(learner) > 0
+
+
+def test_selector_env():
+    spies = [Spy(i) for i in range(5)]
+    env = SelectorEnv([RandomBot(11), RandomBot(12), RandomBot(13)], spies)
+    rng = np.random.default_rng(0)
+    for seed in range(20):
+        for spy in spies:
+            spy.moves = []
+        obs, _ = env.reset(seed=seed)
+        assert obs.shape == (600,) and not obs[-5:].any()  # a new hand: no last choice yet
+        choices, done = [], False
+        while not done:
+            if choices:
+                assert obs[-5:][choices[-1]] == 1  # it sees its last choice
+            choices.append(rng.choice(np.flatnonzero(env.action_masks())))
+            obs, _, done, _, _ = env.step(choices[-1])
+        assert len(choices) in (13, 14)  # 13 tricks, plus 1 passer choice if the hand has passing
+        # each player made exactly the moves it was picked for, and the picked passer made all 3 passes
+        assert [len(spies[i].moves) for i in PLAYERS] == [choices.count(i) for i in PLAYERS]
+        passes = [3 if len(choices) == 14 and choices[0] == i else 0 for i in PASSERS]
+        assert [len(spies[i].moves) for i in PASSERS] == passes

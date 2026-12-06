@@ -3,6 +3,7 @@ import numpy as np
 from src.envs.hearts_env import HeartsEnv
 from src.envs.rewards import moon_reward, normal_reward
 from src.opponents.random_bot import RandomBot
+from src.opponents.two_phase_bot import TwoPhaseBot
 
 PASSING_FLAG = 52  # where the "passing" flag sits in the 595 numbers
 
@@ -27,13 +28,13 @@ def passing_flags(env, hands):
 
 def test_only_playing():
     # a random bot passes for us, so our bot makes the 13 card plays and no passes
-    for seen in passing_flags(HeartsEnv(opponents(), passer=RandomBot(9)), hands=50):
+    for seen in passing_flags(HeartsEnv(opponents(), helper=TwoPhaseBot(RandomBot(9), None)), hands=50):
         assert seen == [0] * 13
 
 
 def test_only_passing():
     # a random bot plays for us, so our bot makes the 3 passes. Hands with no passing are skipped.
-    for seen in passing_flags(HeartsEnv(opponents(), player=RandomBot(9)), hands=50):
+    for seen in passing_flags(HeartsEnv(opponents(), helper=TwoPhaseBot(None, RandomBot(9))), hands=50):
         assert seen == [1] * 3
 
 

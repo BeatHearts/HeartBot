@@ -26,6 +26,15 @@ def test_picks_newest_copies(tmp_path):
     assert 0.45 < newest < 0.65
 
 
+def test_load_option(tmp_path):
+    # the pool loads each copy with the function it's given (e.g. load_selector)
+    for steps in (0, 20_000):
+        (tmp_path / f"copy_{steps}_steps.zip").touch()
+    pool = CopyPool(str(tmp_path), load=lambda f: "loaded " + f)
+    picks = pool.pick(np.random.default_rng(0))
+    assert len(picks) == 3 and all(p.startswith("loaded ") for p in picks)
+
+
 def test_env_plays_against_copies(tmp_path):
     save_copies(tmp_path, [0])
     env = HeartsEnv(CopyPool(str(tmp_path)).pick)
