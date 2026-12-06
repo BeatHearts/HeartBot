@@ -5,8 +5,9 @@ Run from the repo root, for example:
 
 Bots: a run name (uses runs/<name>/model.zip) or "random" (a random player).
 Trained bots sample their cards, like in training.
-Opponents (--opponents): random = 3 random bots. More options later.
-The result is printed and saved to runs/eval/<bots>.txt
+Opponents (--opponents): random = 3 random bots, ismcts = 3 IS-MCTS search bots
+(validation only: about 30 minutes for 1000 deals).
+The result is printed and saved to runs/eval/<bots>_against_<opponents>.txt
 """
 
 import argparse
@@ -17,11 +18,12 @@ import torch
 
 from src.evaluation import evaluate
 from src.opponents.copy_bot import CopyBot
+from src.opponents.ismcts_bot import ismcts_bot
 from src.opponents.random_bot import RandomBot
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--bots", nargs="+", required=True)
-parser.add_argument("--opponents", default="random", choices=["random"])
+parser.add_argument("--opponents", default="random", choices=["random", "ismcts"])
 parser.add_argument("--deals", type=int, default=1000)  # each deal is played 4 times
 args = parser.parse_args()
 
@@ -34,6 +36,8 @@ def load_bot(name):
 
 def make_opponents():
     # new opponents for every bot, so every bot meets them in the same starting state
+    if args.opponents == "ismcts":
+        return [ismcts_bot(seed) for seed in (101, 102, 103)]
     return [RandomBot(seed) for seed in (101, 102, 103)]
 
 
@@ -59,5 +63,5 @@ if len(args.bots) > 1:
 
 print("\n".join(lines))
 os.makedirs("runs/eval", exist_ok=True)
-with open(f"runs/eval/{'_vs_'.join(args.bots)}.txt", "w") as f:
+with open(f"runs/eval/{'_vs_'.join(args.bots)}_against_{args.opponents}.txt", "w") as f:
     f.write("\n".join(lines) + "\n")
