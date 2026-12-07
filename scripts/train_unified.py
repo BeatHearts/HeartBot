@@ -72,7 +72,8 @@ save_copies = CheckpointCallback(save_freq=20_000, save_path=copies, name_prefix
 # Fixed yardstick: every 20k moves, play 500 hands against 3 random bots (eval/mean_reward)
 eval_env = Monitor(HeartsEnv([RandomBot(1000 + i) for i in range(3)], big=args.big_input))  # Monitor counts the points
 eval_env.reset(seed=1000)  # the same test deals in every run
-evaluate = MaskableEvalCallback(eval_env, eval_freq=20_000, n_eval_episodes=500,
+# (long runs test less often: every hands/10 moves, so 1M hands get the same 150 tests as 200k)
+evaluate = MaskableEvalCallback(eval_env, eval_freq=max(20_000, args.hands // 10), n_eval_episodes=500,
                                 deterministic=False)  # sample cards, like in training
 
 # Stop after --hands finished hands. The move limit is just set too high to matter.
