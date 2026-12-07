@@ -8,17 +8,16 @@ go to the passer it picked for pass 1. The reward is A's: -points / 26.
 import gymnasium as gym
 import numpy as np
 
-from src.envs.encoding import ENCODING_SIZE, encode
 from src.envs.hearts_env import HeartsEnv
 from src.system_b import SPECIALISTS, SystemBBot, selector_mask, selector_obs
 
 
 class SelectorEnv(HeartsEnv):
-    def __init__(self, opponents, specialists):
+    def __init__(self, opponents, specialists, big=False):
         # specialists: the 5 frozen specialists, in the order of SPECIALISTS.
         # The helper is B with no selector, so it leaves every choice to the bot being trained.
-        super().__init__(opponents, helper=SystemBBot(None, specialists))
-        self.observation_space = gym.spaces.Box(0, 1, (ENCODING_SIZE + len(SPECIALISTS),), np.float32)
+        super().__init__(opponents, helper=SystemBBot(None, specialists), big=big)
+        self.observation_space = gym.spaces.Box(0, 1, (self.observation_space.shape[0] + len(SPECIALISTS),), np.float32)
         self.action_space = gym.spaces.Discrete(len(SPECIALISTS))
 
     def step(self, action):
@@ -35,4 +34,4 @@ class SelectorEnv(HeartsEnv):
 
     def _obs(self):
         # The 595 numbers plus a marker of the selector's last choice in this hand
-        return selector_obs(encode(self.state, self.me), self.helper.last[self.me])
+        return selector_obs(self.encode(self.state, self.me), self.helper.last[self.me])

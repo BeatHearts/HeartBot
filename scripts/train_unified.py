@@ -9,6 +9,7 @@ Opponents (--opponents):
     mixed     version 2: like selfplay, but in every hand one copy is swapped for a rule bot
 
 Training length (--hands) is counted in hands, not moves, so A and B get the same budget.
+--big-input: the bot sees 1,040 numbers instead of 595 (encode_big in src/envs/encoding.py).
 
 Everything for a run is saved in runs/<name>/: the bot (model.zip), the numbers
 for each round (progress.csv), the curves for tensorboard, and a copy of the bot
@@ -45,6 +46,7 @@ parser.add_argument("--opponents", required=True, choices=["random", "selfplay",
 parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--net", type=int, default=256)  # units in each of the 2 layers (src/ppo.py)
 parser.add_argument("--hands", type=int, default=13_000)  # about 200,000 moves, like our test runs
+parser.add_argument("--big-input", action="store_true")  # 1,040 numbers instead of 595
 args = parser.parse_args()
 
 folder = f"runs/{args.name}"
@@ -55,11 +57,11 @@ copies = f"{folder}/copies"  # copy_0_steps.zip, copy_20000_steps.zip, ...
 
 pool = CopyPool(copies)
 if args.opponents == "random":
-    env = HeartsEnv([RandomBot(args.seed + i) for i in (1, 2, 3)])
+    env = HeartsEnv([RandomBot(args.seed + i) for i in (1, 2, 3)], big=args.big_input)
 elif args.opponents == "selfplay":
-    env = HeartsEnv(pool.pick)
+    env = HeartsEnv(pool.pick, big=args.big_input)
 else:
-    env = HeartsEnv(lambda rng: add_rule_bot(pool.pick(rng), rng))
+    env = HeartsEnv(lambda rng: add_rule_bot(pool.pick(rng), rng), big=args.big_input)
 
 model = make_ppo(env, args.seed, net_size=args.net)  # the PPO settings are in src/ppo.py
 model.set_logger(configure(folder, ["stdout", "csv", "tensorboard"]))
@@ -68,7 +70,7 @@ model.save(f"{copies}/copy_0_steps")  # the untrained bot is the first copy
 save_copies = CheckpointCallback(save_freq=20_000, save_path=copies, name_prefix="copy")
 
 # Fixed yardstick: every 20k moves, play 500 hands against 3 random bots (eval/mean_reward)
-eval_env = Monitor(HeartsEnv([RandomBot(1000 + i) for i in range(3)]))  # Monitor counts the points
+eval_env = Monitor(HeartsEnv([RandomBot(1000 + i) for i in range(3)], big=args.big_input))  # Monitor counts the points
 eval_env.reset(seed=1000)  # the same test deals in every run
 evaluate = MaskableEvalCallback(eval_env, eval_freq=20_000, n_eval_episodes=500,
                                 deterministic=False)  # sample cards, like in training

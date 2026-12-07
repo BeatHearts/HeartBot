@@ -7,7 +7,7 @@ One CopyBot can sit in several seats, because it looks up whose turn it is.
 import numpy as np
 from sb3_contrib import MaskablePPO
 
-from src.envs.encoding import encode
+from src.envs.encoding import encoder_for
 from src.envs.hearts_env import NUM_CARDS
 
 
@@ -17,11 +17,12 @@ class CopyBot:
         # or training would repeat the same "dice rolls" every time a new copy is loaded
         self.model = MaskablePPO.load(path, device="cpu", seed=None)
         self.greedy = greedy  # True: always the most likely card (testing only)
+        self.encode = encoder_for(self.model.observation_space.shape[0])  # 595 or 1,040 numbers
 
     def pick(self, state):
         seat = state.current_player()  # it's this bot's turn, so this is its seat
         mask = np.zeros(NUM_CARDS, dtype=bool)
         mask[state.legal_actions()] = True
         # not greedy: sample a card with the bot's chances, like in training
-        action, _ = self.model.predict(encode(state, seat), action_masks=mask, deterministic=self.greedy)
+        action, _ = self.model.predict(self.encode(state, seat), action_masks=mask, deterministic=self.greedy)
         return int(action)

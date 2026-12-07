@@ -15,14 +15,14 @@ import gymnasium as gym
 import numpy as np
 import pyspiel
 
-from src.envs.encoding import ENCODING_SIZE, encode
+from src.envs.encoding import BIG_SIZE, ENCODING_SIZE, encode, encode_big
 from src.envs.rewards import normal_reward
 
 NUM_CARDS = 52
 
 
 class HeartsEnv(gym.Env):
-    def __init__(self, opponents, reward=normal_reward, helper=None):
+    def __init__(self, opponents, reward=normal_reward, helper=None, big=False):
         # opponents: a list of 3 bots, or a function that picks 3 bots for each new hand.
         # The first sits on our left, the second across, the third on our right.
         # reward: reward(state, seat), given when the hand ends (src/envs/rewards.py).
@@ -31,8 +31,10 @@ class HeartsEnv(gym.Env):
         self.opponents = opponents
         self.reward = reward
         self.helper = helper
+        # big: the bot being trained sees 1,040 numbers instead of 595 (--big-input, encode_big)
+        self.encode = encode_big if big else encode
         self.game = pyspiel.load_game("hearts")
-        self.observation_space = gym.spaces.Box(0, 1, (ENCODING_SIZE,), np.float32)
+        self.observation_space = gym.spaces.Box(0, 1, (BIG_SIZE if big else ENCODING_SIZE,), np.float32)
         # Passing and playing both pick a card, so one action per card
         self.action_space = gym.spaces.Discrete(NUM_CARDS)
 
@@ -63,7 +65,7 @@ class HeartsEnv(gym.Env):
 
     def _obs(self):
         # What the bot being trained sees: our 595 numbers
-        return encode(self.state, self.me)
+        return self.encode(self.state, self.me)
 
     def action_masks(self):
         # MaskablePPO calls this to know which cards are legal right now

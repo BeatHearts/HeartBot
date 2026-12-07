@@ -14,7 +14,7 @@ to None: when the selector picks that spot, the bot being trained makes the move
 import numpy as np
 from sb3_contrib import MaskablePPO
 
-from src.envs.encoding import encode, is_passing
+from src.envs.encoding import encode, encoder_for, is_passing
 from src.opponents.copy_bot import CopyBot
 
 SPECIALISTS = ["normal_passer", "moon_passer", "normal_player", "shooter", "blocker"]
@@ -51,6 +51,8 @@ class SystemBBot:
         self.specialists = specialists  # 5 bots, in the order of SPECIALISTS (None: the bot being trained)
         self.greedy = greedy  # True: the selector always makes its most likely choice (testing only)
         self.last = {}  # seat -> the selector's last choice for that seat in this hand
+        space = getattr(selector, "observation_space", None)  # a big selector sees encode_big's numbers
+        self.encode = encode if space is None else encoder_for(space.shape[0])
 
     @classmethod
     def from_run(cls, run, greedy=False):
@@ -61,7 +63,7 @@ class SystemBBot:
     def choose(self, state):
         """Which specialist makes this move, for the seat about to move."""
         seat = state.current_player()
-        numbers = encode(state, seat)
+        numbers = self.encode(state, seat)  # the first 595 are encode's in both cases
         if numbers[HAND].sum() == 13 and numbers[PASSED].sum() == 0:
             self.last[seat] = None  # the seat's first move of a new hand
         if is_passing(state) and self.last[seat] is not None:
