@@ -20,7 +20,7 @@ def test_same_chances_and_greedy_choice_as_sb3():
             mask = rng.random(choices) < 0.5
             mask[rng.integers(choices)] = True  # at least one legal choice
             sb3 = model.policy.get_distribution(torch.as_tensor(obs)[None], action_masks=mask[None])
-            assert np.allclose(fast.probs(obs, mask).numpy(), sb3.distribution.probs[0].detach().numpy(), atol=1e-6)
+            assert np.allclose(fast.probs(obs, mask), sb3.distribution.probs[0].detach().numpy(), atol=1e-6)
             greedy, _ = model.predict(obs, action_masks=mask, deterministic=True)
             assert fast.predict(obs, mask, deterministic=True)[0] == int(greedy)
             assert mask[fast.predict(obs, mask)[0]]  # a sampled choice is always legal

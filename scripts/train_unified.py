@@ -32,6 +32,7 @@ import os
 from sb3_contrib.common.maskable.callbacks import MaskableEvalCallback
 from stable_baselines3.common.callbacks import CheckpointCallback, StopTrainingOnMaxEpisodes
 from stable_baselines3.common.logger import configure
+from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.monitor import Monitor
 
 from src.envs.hearts_env import HeartsEnv
@@ -57,27 +58,31 @@ copies = f"{folder}/copies"  # copy_0_steps.zip, copy_20000_steps.zip, ...
 
 pool = CopyPool(copies)
 if args.opponents == "random":
-    env = HeartsEnv([RandomBot(args.seed + i) for i in (1, 2, 3)], big=args.big_input)
+    opponents = [RandomBot(args.seed + i) for i in (1, 2, 3)]
 elif args.opponents == "selfplay":
-    env = HeartsEnv(pool.pick, big=args.big_input)
+    opponents = pool.pick
 else:
-    env = HeartsEnv(lambda rng: add_rule_bot(pool.pick(rng), rng), big=args.big_input)
+    opponents = lambda rng: add_rule_bot(pool.pick(rng), rng)
 
-model = make_ppo(env, args.seed, net_size=args.net)  # the PPO settings are in src/ppo.py
+# 8 games side by side: SB3 picks our moves in all 8 with one network call (faster).
+# Rounds stay 2,048 moves (256 per game). SB3's callbacks count steps of all 8 at once.
+GAMES = 8
+env = make_vec_env(lambda: HeartsEnv(opponents, big=args.big_input), n_envs=GAMES)
+model = make_ppo(env, args.seed, n_steps=2048 // GAMES, net_size=args.net)  # the PPO settings are in src/ppo.py
 model.set_logger(configure(folder, ["stdout", "csv", "tensorboard"]))
 
 model.save(f"{copies}/copy_0_steps")  # the untrained bot is the first copy
-save_copies = CheckpointCallback(save_freq=20_000, save_path=copies, name_prefix="copy")
+save_copies = CheckpointCallback(save_freq=20_000 // GAMES, save_path=copies, name_prefix="copy")
 
 # Fixed yardstick: every 20k moves, play 500 hands against 3 random bots (eval/mean_reward)
 eval_env = Monitor(HeartsEnv([RandomBot(1000 + i) for i in range(3)], big=args.big_input))  # Monitor counts the points
 eval_env.reset(seed=1000)  # the same test deals in every run
 # (long runs test less often: every hands/10 moves, so 1M hands get the same 150 tests as 200k)
-evaluate = MaskableEvalCallback(eval_env, eval_freq=max(20_000, args.hands // 10), n_eval_episodes=500,
+evaluate = MaskableEvalCallback(eval_env, eval_freq=max(20_000, args.hands // 10) // GAMES, n_eval_episodes=500,
                                 deterministic=False)  # sample cards, like in training
 
 # Stop after --hands finished hands. The move limit is just set too high to matter.
-stop = StopTrainingOnMaxEpisodes(max_episodes=args.hands, verbose=1)
+stop = StopTrainingOnMaxEpisodes(max_episodes=args.hands // GAMES, verbose=1)  # SB3 counts hands per game
 model.learn(total_timesteps=10**9, callback=[save_copies, evaluate, stop])
 model.save(f"{folder}/model")
 print(f"saved to {folder}/model.zip")

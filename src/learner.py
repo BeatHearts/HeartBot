@@ -10,7 +10,6 @@ In SystemBBot, a Learner can be a specialist (pick) or the selector (predict).
 
 import numpy as np
 import torch
-from stable_baselines3.common.utils import obs_as_tensor
 
 from src.envs.encoding import encoder_for
 from src.envs.hearts_env import NUM_CARDS
@@ -29,9 +28,13 @@ class Learner:
 
     def predict(self, obs, action_masks, deterministic=False):
         """Like MaskablePPO.predict, but it always samples, and remembers the move."""
-        with torch.no_grad():
-            action, value, log_prob = self.model.policy(obs_as_tensor(obs[None], self.model.device),
-                                                        action_masks=action_masks[None])
+        policy = self.model.policy
+        with torch.no_grad():  # what policy(obs) computes, without SB3's distribution objects (2x faster)
+            latent_pi, latent_vf = policy.mlp_extractor(policy.extract_features(torch.as_tensor(obs[None])))
+            logits = policy.action_net(latent_pi).masked_fill(~torch.as_tensor(action_masks[None]), -torch.inf)
+            log_probs = torch.log_softmax(logits, 1)
+            action = torch.multinomial(log_probs.exp(), 1)[:, 0]
+            value, log_prob = policy.value_net(latent_vf), log_probs[0, action]
         self.hand.append((obs, action.cpu().numpy(), value, log_prob, action_masks))
         return int(action[0]), None
 
