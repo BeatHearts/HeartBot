@@ -49,6 +49,7 @@ parser.add_argument("--opponents", required=True, choices=["selfplay", "mixed"])
 parser.add_argument("--role", required=True,
                     choices=["normal_player", "moon_pair", "normal_passer", "moon_passer"])
 parser.add_argument("--seed", type=int, default=0)
+parser.add_argument("--net", type=int, default=256)  # units in each of the 2 layers (src/ppo.py)
 parser.add_argument("--budget", type=int, default=13_000)  # A's training hands
 args = parser.parse_args()
 
@@ -82,7 +83,7 @@ def new_model(name, env):
     if os.path.exists(folder):
         raise SystemExit(f"{folder} already exists: pick a new --name or delete it")
     # Passers make 3 moves per hand, so smaller rounds: every learner updates about every 150 hands
-    model = make_ppo(env, args.seed, n_steps=512 if is_passer(name) else 2048)
+    model = make_ppo(env, args.seed, n_steps=512 if is_passer(name) else 2048, net_size=args.net)
     model.set_logger(configure(folder, ["stdout", "csv", "tensorboard"]))
     if name != "normal_player":
         copy_player(model, f"{run}/normal_player/model.zip")  # warm start

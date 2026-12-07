@@ -52,6 +52,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--name", required=True)
 parser.add_argument("--opponents", required=True, choices=["selfplay", "mixed"])
 parser.add_argument("--seed", type=int, default=0)
+parser.add_argument("--net", type=int, default=256)  # units in each of the 2 layers (src/ppo.py)
 parser.add_argument("--budget", type=int, default=13_000)  # A's training hands
 args = parser.parse_args()
 
@@ -116,7 +117,7 @@ for turn, (part, share) in enumerate(TURNS, start=1):
     print(f"turn {turn} of {len(TURNS)}: {part}, {hands} hands")
     env, eval_env = make_envs(part)
     if part not in learners:  # the selector's first turn: a new, untrained selector
-        learners[part] = log_to_rotation(make_ppo(env, args.seed), part)
+        learners[part] = log_to_rotation(make_ppo(env, args.seed, net_size=args.net), part)
     model = learners[part]
     model.save(f"{copies(part)}/copy_{model.num_timesteps}_steps")  # a copy before each turn
     model.set_env(env)

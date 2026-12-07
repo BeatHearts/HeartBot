@@ -43,6 +43,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--name", required=True)
 parser.add_argument("--opponents", required=True, choices=["random", "selfplay", "mixed"])
 parser.add_argument("--seed", type=int, default=0)
+parser.add_argument("--net", type=int, default=256)  # units in each of the 2 layers (src/ppo.py)
 parser.add_argument("--hands", type=int, default=13_000)  # about 200,000 moves, like our test runs
 args = parser.parse_args()
 
@@ -60,7 +61,7 @@ elif args.opponents == "selfplay":
 else:
     env = HeartsEnv(lambda rng: add_rule_bot(pool.pick(rng), rng))
 
-model = make_ppo(env, args.seed)  # the PPO settings are in src/ppo.py
+model = make_ppo(env, args.seed, net_size=args.net)  # the PPO settings are in src/ppo.py
 model.set_logger(configure(folder, ["stdout", "csv", "tensorboard"]))
 
 model.save(f"{copies}/copy_0_steps")  # the untrained bot is the first copy
