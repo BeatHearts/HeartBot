@@ -1,4 +1,4 @@
-"""Tests for the bigger input (encode_big, --big-input)."""
+"""Tests for the bigger input (encode_big, --big-input) and the remembered encodings."""
 
 import numpy as np
 import pyspiel
@@ -48,3 +48,18 @@ def test_big_bots_play_and_load(tmp_path):
     assert b.encode is encode_big
     for seed in range(2):
         play(deal(GAME, seed), {0: b, 1: bot, 2: RandomBot(2), 3: RandomBot(3)})
+
+
+def test_remembered_encodings_are_fresh_copies():
+    bots = [RandomBot(i) for i in range(4)]
+    state, other = deal(GAME, 3), deal(GAME, 4)
+    for _ in range(30):
+        player = state.current_player()
+        first = encode_big(state, player)
+        first[:] = 7  # a caller changing its copy must not change the remembered one
+        assert np.array_equal(encode_big(state, player), encode_big(state.clone(), player))
+        assert encode_big(state, player).max() <= 1
+        # another state in between, then back: still this state's numbers (no stale observer)
+        encode(other, other.current_player())
+        assert np.array_equal(encode_big(state, player)[:ENCODING_SIZE], encode(state, player))
+        state.apply_action(bots[player].pick(state))

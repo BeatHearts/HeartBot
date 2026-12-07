@@ -5,6 +5,8 @@ what the player is allowed to know. Seats are rotated so the player is always
 "me": 0 = me, 1 = left, 2 = across, 3 = right.
 """
 
+import functools
+
 import numpy as np
 import pyspiel
 from open_spiel.python.observation import make_observation
@@ -56,7 +58,23 @@ def winner_of(plays):
     return max((p for p in plays if p[1] % 4 == led_suit), key=lambda p: p[1] // 4)[0]
 
 
-def encode(state, player, big=False):
+def remember_last(f):
+    """Keep f's last answer: System B encodes each move twice (its selector, then the
+    specialist it picked). The history fixes the whole state, so it is a safe key.
+    Every caller gets its own copy."""
+    last = {}
+
+    @functools.wraps(f)
+    def remembered(state, player):
+        key = (player, tuple(state.history()))
+        if key not in last:
+            last.clear()
+            last[key] = f(state, player)
+        return last[key].copy()
+    return remembered
+
+
+def _encode(state, player, big=False):
     """The 595 numbers for the player who is about to move.
 
     big=True (--big-input): 445 more, 1,040 in total: when
@@ -83,11 +101,11 @@ def encode(state, player, big=False):
     winning = np.zeros(4)  # big: who is winning the trick on the table
 
     tricks = info[TRICKS_START:].reshape(13, 7, 52)
-    for t, trick in enumerate(tricks):
+    filled, cards = tricks.any(axis=2).tolist(), tricks.argmax(axis=2).tolist()  # all slots at once: fast
+    for t in range(13):
         # A trick's cards sit in neighbouring slots starting at the leader's
         # seat (slots go N E S W N E S), so slot % 4 is who played the card.
-        plays = [(slot % 4, np.flatnonzero(trick[slot])[0])
-                 for slot in range(7) if trick[slot].any()]
+        plays = [(slot % 4, cards[t][slot]) for slot in range(7) if filled[t][slot]]
         if not plays:
             break
         led_suit = plays[0][1] % 4
@@ -135,9 +153,13 @@ def encode(state, player, big=False):
     return np.concatenate(numbers).astype(np.float32)
 
 
-def encode_big(state, player):
+def _encode_big(state, player):
     """The 1,040 numbers of --big-input (see encode)."""
-    return encode(state, player, big=True)
+    return _encode(state, player, big=True)
+
+
+encode = remember_last(_encode)
+encode_big = remember_last(_encode_big)
 
 
 def encoder_for(size):

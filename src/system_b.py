@@ -15,7 +15,7 @@ import numpy as np
 from sb3_contrib import MaskablePPO
 
 from src.envs.encoding import encode, encoder_for, is_passing
-from src.opponents.copy_bot import CopyBot
+from src.opponents.copy_bot import CopyBot, FastPolicy
 
 SPECIALISTS = ["normal_passer", "moon_passer", "normal_player", "shooter", "blocker"]
 PASSERS, PLAYERS = [0, 1], [2, 3, 4]
@@ -34,8 +34,9 @@ def selector_obs(numbers, last):
 
 
 def load_selector(path):
-    """A saved selector. seed=None: loading must not reset the random numbers (see CopyBot)."""
-    return MaskablePPO.load(path, device="cpu", seed=None)
+    """A saved selector, for choosing only (FastPolicy). seed=None: loading must not reset
+    the random numbers (see CopyBot)."""
+    return FastPolicy(MaskablePPO.load(path, device="cpu", seed=None))
 
 
 def selector_mask(state):
