@@ -65,10 +65,10 @@ else:
     opponents = lambda rng: add_rule_bot(pool.pick(rng), rng)
 
 # 8 games side by side: SB3 picks our moves in all 8 with one network call (faster).
-# Rounds stay 2,048 moves (256 per game). SB3's callbacks count steps of all 8 at once.
+# Rounds are 16,384 moves (2,048 per game). SB3's callbacks count steps of all 8 at once.
 GAMES = 8
 env = make_vec_env(lambda: HeartsEnv(opponents, big=args.big_input), n_envs=GAMES)
-model = make_ppo(env, args.seed, n_steps=2048 // GAMES, net_size=args.net)  # the PPO settings are in src/ppo.py
+model = make_ppo(env, args.seed, n_steps=16_384 // GAMES, net_size=args.net)  # the PPO settings are in src/ppo.py
 model.set_logger(configure(folder, ["stdout", "csv", "tensorboard"]))
 
 model.save(f"{copies}/copy_0_steps")  # the untrained bot is the first copy
@@ -81,8 +81,9 @@ eval_env.reset(seed=1000)  # the same test deals in every run
 evaluate = MaskableEvalCallback(eval_env, eval_freq=max(20_000, args.hands // 10) // GAMES, n_eval_episodes=500,
                                 deterministic=False)  # sample cards, like in training
 
-# Stop after --hands finished hands. The move limit is just set too high to matter.
+# Stop after --hands finished hands. The move limit (16 per hand at most) is never reached first;
+# it tells PPO how far along training is, for the falling learning rate.
 stop = StopTrainingOnMaxEpisodes(max_episodes=args.hands // GAMES, verbose=1)  # SB3 counts hands per game
-model.learn(total_timesteps=10**9, callback=[save_copies, evaluate, stop])
+model.learn(total_timesteps=16 * args.hands, callback=[save_copies, evaluate, stop])
 model.save(f"{folder}/model")
 print(f"saved to {folder}/model.zip")

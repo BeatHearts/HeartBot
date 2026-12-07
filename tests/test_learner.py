@@ -2,6 +2,7 @@
 
 import numpy as np
 import pyspiel
+import torch
 from stable_baselines3.common.logger import configure
 
 from src.envs.encoding import encode_big
@@ -55,6 +56,10 @@ def test_learner_buffer_and_update(tmp_path):
     for pos, reward in ends.items():
         assert np.isclose(seen["returns"][pos, 0], reward)  # a hand's last move: its return is the reward
     assert model._n_updates == model.n_epochs  # one real SB3 update
+    obs = np.random.default_rng(0).random(model.observation_space.shape[0]).astype(np.float32)
+    mask = np.ones(52, dtype=bool)
+    sb3 = model.policy.get_distribution(torch.as_tensor(obs[None]), action_masks=mask[None]).distribution.probs[0]
+    assert np.allclose(learner.player.probs(obs, mask), sb3.detach().numpy(), atol=1e-6)  # numpy follows the update
     assert buffer.pos == total - 64 and model.num_timesteps == total  # the rest starts the next round
 
 

@@ -13,6 +13,7 @@ import torch
 
 from src.envs.encoding import encoder_for
 from src.envs.hearts_env import NUM_CARDS
+from src.opponents.copy_bot import FastPolicy, forward, numpy_layers
 
 
 class Learner:
@@ -21,6 +22,9 @@ class Learner:
         self.hand = []  # this hand's moves: (obs, action, value guess, log_prob, mask)
         self.encode = encoder_for(model.observation_space.shape[0])  # 595 or 1,040 numbers
         model.policy.set_training_mode(False)
+        # the networks in numpy, as views of the weights, so they follow training (4x faster than SB3)
+        self.player = FastPolicy(model, live=True)
+        self.guesser = numpy_layers(model.policy.mlp_extractor.value_net, model.policy.value_net, live=True)
 
     @property
     def observation_space(self):  # SystemBBot reads it to pick the selector's encoding
@@ -28,15 +32,12 @@ class Learner:
 
     def predict(self, obs, action_masks, deterministic=False):
         """Like MaskablePPO.predict, but it always samples, and remembers the move."""
-        policy = self.model.policy
-        with torch.no_grad():  # what policy(obs) computes, without SB3's distribution objects (2x faster)
-            latent_pi, latent_vf = policy.mlp_extractor(policy.extract_features(torch.as_tensor(obs[None])))
-            logits = policy.action_net(latent_pi).masked_fill(~torch.as_tensor(action_masks[None]), -torch.inf)
-            log_probs = torch.log_softmax(logits, 1)
-            action = torch.multinomial(log_probs.exp(), 1)[:, 0]
-            value, log_prob = policy.value_net(latent_vf), log_probs[0, action]
-        self.hand.append((obs, action.cpu().numpy(), value, log_prob, action_masks))
-        return int(action[0]), None
+        p = self.player.probs(obs, action_masks)
+        action = np.random.choice(len(p), p=p)
+        value = torch.as_tensor(forward(self.guesser, obs))[None]  # torch, like policy(obs) gives SB3's buffer
+        log_prob = torch.tensor([np.log(p[action])], dtype=torch.float32)
+        self.hand.append((obs, np.array([action]), value, log_prob, action_masks))
+        return int(action), None
 
     def pick(self, state):
         """As a specialist: pick a card, like CopyBot."""

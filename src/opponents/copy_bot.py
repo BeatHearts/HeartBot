@@ -11,24 +11,35 @@ from src.envs.encoding import encoder_for
 from src.envs.hearts_env import NUM_CARDS
 
 
-class FastPolicy:
-    """A saved bot's player network, only for picking moves (no learning), in plain numpy.
-    Its chances are MaskablePPO's (2 tanh layers, then a masked softmax), about 6x faster per
-    move than SB3. That matters because frozen copies make 3 of every 4 moves in self-play."""
+def numpy_layers(net, last, live=False):
+    """An SB3 network (its layers, then `last`) as numpy (weight, bias) pairs. live: views of
+    the weights, which follow training (a bit slower than copies, which are for frozen bots)."""
+    layers = [layer for layer in net if hasattr(layer, "weight")] + [last]
+    return [(l.weight.detach().numpy().T if live else l.weight.detach().numpy().T.copy(), l.bias.detach().numpy())
+            for l in layers]
 
-    def __init__(self, model):
-        policy = model.policy  # the networks of a loaded MaskablePPO
-        layers = [layer for layer in policy.mlp_extractor.policy_net if hasattr(layer, "weight")]
-        self.layers = [(l.weight.detach().numpy().T.copy(), l.bias.detach().numpy()) for l in layers + [policy.action_net]]
+
+def forward(layers, x):
+    """A tanh after every layer but the last, like SB3's MlpPolicy."""
+    for w, b in layers[:-1]:
+        x = np.tanh(x @ w + b)
+    w, b = layers[-1]
+    return x @ w + b
+
+
+class FastPolicy:
+    """A bot's player network, only for picking moves, in plain numpy. Its chances are
+    MaskablePPO's (2 tanh layers, then a masked softmax), about 6x faster per move than SB3.
+    That matters because frozen copies make 3 of every 4 moves in self-play."""
+
+    def __init__(self, model, live=False):
+        policy = model.policy  # the networks of a MaskablePPO
+        self.layers = numpy_layers(policy.mlp_extractor.policy_net, policy.action_net, live)
         self.observation_space = model.observation_space
 
     def probs(self, obs, action_masks):
         """The chance of each choice; 0 for the masked ones."""
-        x = obs
-        for w, b in self.layers[:-1]:
-            x = np.tanh(x @ w + b)
-        w, b = self.layers[-1]
-        logits = np.where(action_masks, x @ w + b, -np.inf).astype(np.float64)  # float64: sums to 1 for np.random.choice
+        logits = np.where(action_masks, forward(self.layers, obs), -np.inf).astype(np.float64)  # float64: sums to 1 for np.random.choice
         p = np.exp(logits - logits.max())
         return p / p.sum()
 

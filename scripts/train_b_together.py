@@ -69,7 +69,7 @@ def new_model(i, part):
     else:
         env = HeartsEnv([None] * 3, big=args.big_input)
     passer = part in [SPECIALISTS[p] for p in PASSERS]
-    model = make_ppo(env, args.seed + i, n_steps=512 if passer else 2048, net_size=args.net)
+    model = make_ppo(env, args.seed + i, n_steps=4096 if passer else 16_384, net_size=args.net)  # passers: 3 moves a hand
     model.set_logger(configure(f"{run}/{part}", ["csv", "tensorboard"]))
     return model
 
@@ -93,6 +93,8 @@ for hand in range(args.budget):
         save(f"{run}/copies/copy_{hand}_hands")
         for old in sorted(glob.glob(f"{run}/copies/copy_*_hands"), key=steps)[:-RECENT]:
             shutil.rmtree(old)  # the pool only picks from the newest copies (a whole B is ~33 MB)
+    for model in models.values():  # how far along training is, for the falling learning rate
+        model._update_current_progress_remaining(hand, args.budget)
     me = int(rng.integers(4))  # our seat; the opponents sit on our left, across and right
     opponents = pool.pick(rng)
     if args.opponents == "mixed":
