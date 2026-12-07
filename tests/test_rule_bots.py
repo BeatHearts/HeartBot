@@ -6,6 +6,7 @@ from src.envs.scoring import raw_points
 from src.evaluation import deal, play
 from src.opponents.random_bot import RandomBot
 from src.opponents.rule_bots import RULE_BOTS, CautiousBot, LowBot, ShooterBot, add_rule_bot, current_trick
+from src.opponents.test_rule_bots import OpportunistBot
 
 CURRENT = slice(370, 526)  # where the cards on the table sit in the 595 numbers
 game = pyspiel.load_game("hearts")
@@ -53,3 +54,11 @@ def test_cautious_beats_random():
     # measured over 200 hands: it takes 1.4 points per hand
     taken = points([CautiousBot(), RandomBot(1), RandomBot(2), RandomBot(3)], hands=100)
     assert taken[:, 0].mean() < 4
+
+
+def test_opportunist():
+    for seed in range(20):  # one bot per seat: it remembers its choice during the hand
+        play(deal(game, seed), {seat: Checked(OpportunistBot()) for seat in range(4)})
+    # against 3 cautious bots it sometimes takes the moon (measured: in 7.6% of 1000 hands)
+    taken = points([OpportunistBot(), CautiousBot(), CautiousBot(), CautiousBot()], hands=200)
+    assert (taken[:, 0] == 26).sum() >= 5
