@@ -5,7 +5,8 @@ Run from the repo root, for example:
 
 Bots: a run name or "random" (a random player). A System A run uses runs/<name>/model.zip;
 a System B run (it has a selector/ folder) is loaded as the whole B bot.
-Trained bots sample their cards, like in training.
+Trained bots sample their cards, like in training. With --greedy they always play their most
+likely card (B: its selector too), and their result files get "-greedy" after the bot's name.
 Opponents (--opponents): random = 3 random bots, ismcts = 3 IS-MCTS search bots
 (validation only: about 30 minutes for 1000 deals), xinxin = 3 xinxin bots (testing only;
 needs ../open_spiel_xinxin/venv/bin/python, search size --xinxin-runs),
@@ -36,6 +37,7 @@ parser.add_argument("--bots", nargs="+", required=True)
 parser.add_argument("--opponents", default="random", choices=["random", "ismcts", "xinxin", "rules", "opportunist"])
 parser.add_argument("--xinxin-runs", type=int, default=50)  # xinxin's search size
 parser.add_argument("--deals", type=int, default=1000)  # each deal is played 4 times
+parser.add_argument("--greedy", action="store_true")  # trained bots: the most likely card, no sampling
 args = parser.parse_args()
 
 SEEDS = range(100_000, 100_000 + args.deals)  # training never uses these deals
@@ -45,8 +47,8 @@ def load_bot(name):
     if name == "random":
         return RandomBot(seed=0)
     if os.path.exists(f"runs/{name}/selector/model.zip"):  # a System B run
-        return SystemBBot.from_run(f"runs/{name}")
-    return CopyBot(f"runs/{name}/model.zip")
+        return SystemBBot.from_run(f"runs/{name}", args.greedy)
+    return CopyBot(f"runs/{name}/model.zip", args.greedy)
 
 
 def make_opponents():
@@ -64,16 +66,17 @@ def make_opponents():
 
 # e.g. "xinxin500"; run names can have folders, so "/" becomes "-" in file names
 label = args.opponents + (str(args.xinxin_runs) if args.opponents == "xinxin" else "")
-tags = [name.replace("/", "-") for name in args.bots]
+# greedy results get their own files, so they never overwrite the sampled ones
+tags = [name.replace("/", "-") + ("-greedy" if args.greedy and name != "random" else "") for name in args.bots]
 os.makedirs("runs/eval/points", exist_ok=True)
 
 
 points = {}  # bot name -> its average points in each deal (over the 4 seats)
-for name in args.bots:
+for name, tag in zip(args.bots, tags):
     print(f"evaluating {name}...")
     torch.manual_seed(0)  # trained bots sample cards: same random numbers for every bot
     seats = evaluate(load_bot(name), make_opponents(), SEEDS)  # points in each deal and seat
-    np.save(f"runs/eval/points/{name.replace('/', '-')}_against_{label}_{args.deals}.npy", seats)
+    np.save(f"runs/eval/points/{tag}_against_{label}_{args.deals}.npy", seats)
     points[name] = seats.mean(axis=1)
 
 
@@ -83,7 +86,7 @@ def summary(p):
 
 
 first = args.bots[0]
-lines = [f"{args.deals} deals x 4 seats, against {label} opponents",
+lines = [f"{args.deals} deals x 4 seats, against {label} opponents" + (", greedy" if args.greedy else ""),
          "points per hand (lower is better):"]
 lines += [f"  {name}: {summary(p)}" for name, p in points.items()]
 if len(args.bots) > 1:

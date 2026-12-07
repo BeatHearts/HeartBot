@@ -46,16 +46,17 @@ def selector_mask(state):
 
 
 class SystemBBot:
-    def __init__(self, selector, specialists):
+    def __init__(self, selector, specialists, greedy=False):
         self.selector = selector  # a saved PPO selector, or anything with the same predict (None: the bot being trained)
         self.specialists = specialists  # 5 bots, in the order of SPECIALISTS (None: the bot being trained)
+        self.greedy = greedy  # True: the selector always makes its most likely choice (testing only)
         self.last = {}  # seat -> the selector's last choice for that seat in this hand
 
     @classmethod
-    def from_run(cls, run):
-        """Load the selector and the 5 specialists saved in a run folder."""
+    def from_run(cls, run, greedy=False):
+        """Load the selector and the 5 specialists saved in a run folder. greedy: for all 6 of them."""
         selector = load_selector(f"{run}/selector/model.zip")
-        return cls(selector, [CopyBot(f"{run}/{name}/model.zip") for name in SPECIALISTS])
+        return cls(selector, [CopyBot(f"{run}/{name}/model.zip", greedy) for name in SPECIALISTS], greedy)
 
     def choose(self, state):
         """Which specialist makes this move, for the seat about to move."""
@@ -68,7 +69,7 @@ class SystemBBot:
         if self.selector is None:
             return None  # the selector is the bot being trained: this choice is its move (SelectorEnv)
         obs = selector_obs(numbers, self.last[seat])
-        choice, _ = self.selector.predict(obs, action_masks=selector_mask(state), deterministic=False)
+        choice, _ = self.selector.predict(obs, action_masks=selector_mask(state), deterministic=self.greedy)
         self.last[seat] = int(choice)
         return self.last[seat]
 
