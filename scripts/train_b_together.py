@@ -12,6 +12,8 @@ Rewards: the shooter and the moon passer get moon_reward, the other parts normal
 --budget: training hands, like A's. Every hand trains all 6 parts.
 --big-input: every part sees 1,040 numbers instead of 595 (encode_big in src/envs/encoding.py).
 --opponents mixed is version 2: in every hand, one of the 3 B copies is swapped for a rule bot.
+--resume: if the run folder exists, continue the run from its newest copy (e.g. after ORCD's
+preemptable partition stopped it). A finished run is left alone.
 
 Opponents: 3 copies of the whole B (self-play), saved every COPY_EVERY hands and picked
 like A's (src/opponents/copy_pool.py). The first copy is untrained.
@@ -25,9 +27,11 @@ import argparse
 import glob
 import os
 import shutil
+import zipfile
 
 import numpy as np
 import pyspiel
+from sb3_contrib import MaskablePPO
 from stable_baselines3.common.logger import configure
 
 from src.envs.hearts_env import HeartsEnv
@@ -50,19 +54,34 @@ parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--net", type=int, default=256)  # units in each of the 2 layers (src/ppo.py)
 parser.add_argument("--budget", type=int, default=13_000)  # training hands, like A's
 parser.add_argument("--big-input", action="store_true")  # 1,040 numbers instead of 595
+parser.add_argument("--resume", action="store_true")  # continue a stopped run from its newest copy
 args = parser.parse_args()
-
-run = f"runs/{args.name}"
-if os.path.exists(run):
-    raise SystemExit(f"{run} already exists")
 
 PARTS = ["selector"] + SPECIALISTS
 REWARDS = {part: normal_reward for part in PARTS}
 REWARDS.update(shooter=moon_reward, moon_passer=moon_reward)
 
+run, copies = f"runs/{args.name}", f"runs/{args.name}/copies"
+if all(zipfile.is_zipfile(f"{run}/{part}/model.zip") for part in PARTS):  # (cut off mid-save: not finished)
+    raise SystemExit(f"{run} is finished")
+if os.path.exists(run) and not args.resume:
+    raise SystemExit(f"{run} already exists: pick a new --name, delete it, or add --resume")
+for folder in glob.glob(f"{copies}/copy_*_hands"):
+    if not all(zipfile.is_zipfile(f"{folder}/{part}/model.zip") for part in PARTS):
+        shutil.rmtree(folder)  # cut off in the middle of saving when the run was stopped
+saved = sorted(glob.glob(f"{copies}/copy_*_hands"), key=steps)
+start = steps(saved[-1]) if saved else 0  # hands already played (--resume)
+
 
 def new_model(i, part):
-    """A new PPO model for one part, logged in runs/<name>/<part>/."""
+    """A new PPO model for one part, logged in runs/<name>/<part>/. After a restart (--resume),
+    the part comes from the newest copy instead: networks, optimizer and move count."""
+    if saved:
+        model = MaskablePPO.load(f"{saved[-1]}/{part}/model.zip", device="cpu", seed=args.seed + i + start)  # new dice
+        if os.path.exists(f"{run}/{part}/progress.csv"):  # SB3 would overwrite it
+            os.rename(f"{run}/{part}/progress.csv", f"{run}/{part}/progress_until_{start}.csv")
+        model.set_logger(configure(f"{run}/{part}", ["csv", "tensorboard"]))
+        return model
     # the env only tells PPO the input size and the choices: it's never played
     if part == "selector":
         env = SelectorEnv([None] * 3, [None] * len(SPECIALISTS), big=args.big_input)
@@ -86,10 +105,10 @@ b = SystemBBot(learners["selector"], [learners[name] for name in SPECIALISTS])
 pool = CopyPool(f"{run}/copies", load=SystemBBot.from_run, pattern="copy_*_hands")
 
 game = pyspiel.load_game("hearts")
-rng = np.random.default_rng(args.seed)
+rng = np.random.default_rng([args.seed, start])  # a restarted run gets new deals
 points = []  # our points in each hand
-for hand in range(args.budget):
-    if hand % COPY_EVERY == 0:
+for hand in range(start, args.budget):
+    if hand % COPY_EVERY == 0 and not os.path.exists(f"{copies}/copy_{hand}_hands"):  # (a restart starts at one)
         save(f"{run}/copies/copy_{hand}_hands")
         for old in sorted(glob.glob(f"{run}/copies/copy_*_hands"), key=steps)[:-RECENT]:
             shutil.rmtree(old)  # the pool only picks from the newest copies (a whole B is ~33 MB)
