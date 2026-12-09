@@ -3,7 +3,8 @@
 Run from the repo root, for example:
     .venv/bin/python -m scripts.evaluate --bots selfplay fewer_reads random
 
-Bots: a run name or "random" (a random player). A System A run uses runs/<name>/model.zip;
+Bots: a run name, "random" (a random player) or "xinxin" (xinxin itself, with the same search
+size as xinxin opponents; needs the xinxin build). A System A run uses runs/<name>/model.zip;
 a System B run (it has a selector/ folder) is loaded as the whole B bot.
 Trained bots sample their cards, like in training. With --greedy they always play their most
 likely card (B: its selector too), and their result files get "-greedy" after the bot's name.
@@ -46,6 +47,8 @@ SEEDS = range(100_000, 100_000 + args.deals)  # training never uses these deals
 def load_bot(name):
     if name == "random":
         return RandomBot(seed=0)
+    if name == "xinxin":  # against xinxin opponents: all 4 players equal, so this is par
+        return XinxinBot(args.xinxin_runs)
     if os.path.exists(f"runs/{name}/selector/model.zip"):  # a System B run
         return SystemBBot.from_run(f"runs/{name}", args.greedy)
     return CopyBot(f"runs/{name}/model.zip", args.greedy)
@@ -67,7 +70,7 @@ def make_opponents():
 # e.g. "xinxin500"; run names can have folders, so "/" becomes "-" in file names
 label = args.opponents + (str(args.xinxin_runs) if args.opponents == "xinxin" else "")
 # greedy results get their own files, so they never overwrite the sampled ones
-tags = [name.replace("/", "-") + ("-greedy" if args.greedy and name != "random" else "") for name in args.bots]
+tags = [name.replace("/", "-") + ("-greedy" if args.greedy and name not in ("random", "xinxin") else "") for name in args.bots]
 os.makedirs("runs/eval/points", exist_ok=True)
 
 
