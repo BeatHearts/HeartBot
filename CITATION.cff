@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "HeartBot: reinforcement learning bots for the card game Hearts"
+type: software
+authors:
+  - given-names: "S M A"
+    family-names: "Nahian"
+  - given-names: "Nujhat Ahmed"
+    family-names: "Disha"
+abstract: >-
+  Two designs of Hearts bots trained with PPO on OpenSpiel's Hearts: one neural
+  network that makes every move, and five specialist networks with a selector that
+  picks which one moves. A class project for MIT 6.7920, Reinforcement Learning.
+repository-code: "https://github.com/BeatHearts/HeartBot"
+url: "https://beathearts.github.io"
+license: MIT
+keywords:
+  - reinforcement learning
+  - PPO
+  - Hearts
+  - card games
+  - OpenSpiel
