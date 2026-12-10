@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "bots": [
+    {
+      "id": "system-a",
+      "name": "Soloist (System A)",
+      "kind": "A",
+      "run": "orcd/a_v2_s1",
+      "description": "One neural network that passes and plays every card.",
+      "input": 1040,
+      "dtype": "float16",
+      "nets": {
+        "policy": {
+          "file": "system-a/policy.bin",
+          "layers": [1040, 256, 256, 52]
+        }
+      },
+      "stats": {
+        "hands_trained": 3000000,
+        "vs_xinxin_greedy": 7.205,
+        "vs_xinxin_sampled": 7.557
+      }
+    },
+    {
+      "id": "system-b",
+      "name": "Ensemble (System B)",
+      "kind": "B",
+      "run": "orcd/b_v2_s1",
+      "description": "Five specialist networks, and a sixth that picks which one makes each move.",
+      "input": 1040,
+      "dtype": "float16",
+      "nets": {
+        "selector": {
+          "file": "system-b/selector.bin",
+          "layers": [1045, 256, 256, 5]
+        },
+        "normal_passer": {
+          "file": "system-b/normal_passer.bin",
+          "layers": [1040, 256, 256, 52]
+        },
+        "moon_passer": {
+          "file": "system-b/moon_passer.bin",
+          "layers": [1040, 256, 256, 52]
+        },
+        "normal_player": {
+          "file": "system-b/normal_player.bin",
+          "layers": [1040, 256, 256, 52]
+        },
+        "shooter": {
+          "file": "system-b/shooter.bin",
+          "layers": [1040, 256, 256, 52]
+        },
+        "blocker": {
+          "file": "system-b/blocker.bin",
+          "layers": [1040, 256, 256, 52]
+        }
+      },
+      "stats": {
+        "hands_trained": 3000000,
+        "vs_xinxin_greedy": 7.907,
+        "vs_xinxin_sampled": 8.329
+      }
+    }
+  ]
+}
