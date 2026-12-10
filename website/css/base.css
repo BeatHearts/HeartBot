@@ -1,0 +1,247 @@
+/* BeatHearts base: colours, type, the felt, card stock, avatars, buttons and the top bar.
+   Shared by the table (index.html) and the pages (rules, bots, about, 404). */
+
+:root {
+  --felt: #0e2a21;
+  --felt-lamp: #18402f;
+  --felt-edge: #07150f;
+  --text: #efe9dc;          /* warm off-white on felt */
+  --text-2: #b3ac9c;        /* secondary on felt: 5.1:1 against the lamp-lit centre */
+  --brass: #d7b36a;
+  --brass-dark: #8a6420;    /* brass on paper (focus rings), 4.3:1 */
+  --red: #b3122b;
+  --ink: #1d1f24;
+  --ink-2: #5d5a52;         /* secondary on paper: 5.9:1 */
+  --paper: #efe6d3;
+  --paper-hi: #f6efe0;
+  --rule: #d9cfbd;
+  --stock-hi: #fbf7ee;
+  --stock-lo: #f3ecdc;
+  --edge: #d9cfbd;
+  --sans: -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --sh-rest: 0 1px 1px rgba(0, 0, 0, .35), 0 4px 10px rgba(0, 0, 0, .28);
+  --sh-lift: 0 2px 2px rgba(0, 0, 0, .3), 0 14px 26px rgba(0, 0, 0, .38);
+  /* A static noise tile: the felt's weave (nothing about it moves) */
+  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 1.6' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.6 0 0 0 -.5 1.6 0 0 0 -.5 1.6 0 0 0 -.5 0 0 0 0 .09'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* A finer, fainter tile for the card stock and the paper */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .34 0 0 0 0 .24 0 0 0 .22 -.07'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  font: 400 16px/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--felt);
+  background-image:
+    var(--weave),
+    radial-gradient(130% 95% at 50% 44%, var(--felt-lamp) 0%, #12352a 32%, var(--felt) 60%, var(--felt-edge) 100%);
+  background-attachment: fixed;
+}
+
+/* Wide screens: a soft vignette frames the table */
+@media (min-width: 768px) {
+  body {
+    background-image:
+      radial-gradient(ellipse 75% 80% at 50% 46%, transparent 52%, rgba(2, 8, 6, .42) 100%),
+      var(--weave),
+      radial-gradient(120% 95% at 50% 44%, var(--felt-lamp) 0%, #12352a 30%, var(--felt) 58%, var(--felt-edge) 100%);
+  }
+}
+
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; }
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.num { font-variant-numeric: tabular-nums; }
+
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.on-paper :focus-visible { outline-color: var(--brass-dark); }
+
+.skip {
+  position: fixed; left: 12px; top: -60px; z-index: 100;
+  padding: 10px 14px; border-radius: 8px; background: var(--paper); color: var(--ink);
+  text-decoration: none; font-weight: 600;
+}
+.skip:focus { top: 10px; }
+
+/* ---- Cards ----
+   A card is an element with the stock; its face is an SVG inside (js/ui/card-art.js).
+   --w is the card's width; the height is 1.4 times that. */
+
+.card {
+  --w: 60px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  height: calc(var(--w) * 1.4);
+  border-radius: calc(var(--w) * .08);
+  background-color: var(--stock-hi);
+  background-image: var(--grain), linear-gradient(168deg, var(--stock-hi) 0%, var(--stock-lo) 100%);
+  background-size: 160px 160px, 100% 100%;
+  box-shadow: inset 0 0 0 1px var(--edge), var(--sh-rest);
+}
+.card > .face { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* The lifted shadow sits on a layer of its own, so a lift only changes opacity */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--sh-lift);
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+  pointer-events: none;
+}
+
+/* The back: deep oxblood, a fine cream lattice and a thin inset border. It still reads as a
+   card back at 20px wide. */
+.card.back {
+  --lat: max(3.6px, calc(var(--w) * .1));
+  --bdr: max(1.6px, calc(var(--w) * .065));
+  background-color: #5a1420;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(242, 226, 198, .2) 0 1px, transparent 1px var(--lat)),
+    repeating-linear-gradient(-45deg, rgba(242, 226, 198, .2) 0 1px, transparent 1px var(--lat)),
+    radial-gradient(90% 70% at 35% 25%, rgba(255, 255, 255, .08), transparent 70%);
+  background-size: auto;
+  box-shadow:
+    inset 0 0 0 var(--bdr) #5a1420,
+    inset 0 0 0 calc(var(--bdr) + 1px) rgba(242, 226, 198, .72),
+    0 0 0 .5px rgba(20, 4, 8, .7),
+    var(--sh-rest);
+}
+
+/* ---- Avatars: an emblem (or a letter) on a tinted disc ---- */
+
+.avatar {
+  --av: 38px;
+  display: grid;
+  place-items: center;
+  width: var(--av);
+  height: var(--av);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, var(--a1, #6c7784), var(--a2, #343b45) 78%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -2px 5px rgba(0, 0, 0, .25),
+    0 1px 2px rgba(0, 0, 0, .45), 0 3px 8px rgba(0, 0, 0, .3);
+  color: #f4ebd7;
+  flex: none;
+}
+.name-tag { display: block; font-weight: 400; } /* "(System A)" on its own line under the name */
+.avatar .emblem { display: block; width: 72%; height: 72%; overflow: visible; }
+.avatar b {
+  font: 600 calc(var(--av) * .47)/1 var(--serif);
+  transform: translateY(.04em);
+}
+
+/* ---- Buttons ---- */
+
+/* The primary action: a piece of cream card stock on the table. Pressing sinks it. */
+.btn-primary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  min-width: 44px;
+  padding: 0 26px;
+  border-radius: 10px;
+  color: #16181d;
+  font: 600 16px/1.1 var(--sans);
+  text-decoration: none;
+  background-color: var(--stock-hi);
+  background-image: var(--grain), linear-gradient(176deg, #fdfaf3 0%, #f0e8d6 100%);
+  background-size: 160px 160px, 100% 100%;
+  box-shadow: inset 0 0 0 1px var(--edge), inset 0 -2px 0 rgba(120, 100, 70, .12), var(--sh-rest);
+  transition: transform 140ms var(--spring);
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  .btn-primary:hover { transform: translateY(-1px); }
+}
+.btn-primary:active {
+  transform: translateY(1.5px);
+  box-shadow: inset 0 0 0 1px #cbbfa8, inset 0 1px 2px rgba(90, 70, 40, .18), 0 0 1px rgba(0, 0, 0, .4), 0 1px 3px rgba(0, 0, 0, .28);
+}
+.btn-primary:focus-visible { outline-color: var(--brass); }
+.on-paper .btn-primary:focus-visible { outline-color: var(--brass-dark); }
+
+/* Everything else: plain text, or an icon, with a 44px target */
+.btn-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+@media (hover: hover) {
+  .btn-text:hover { text-decoration-color: currentColor; }
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: rgba(239, 233, 220, .84);
+  flex: none;
+}
+.icon-btn .ic { width: 23px; height: 23px; }
+@media (hover: hover) {
+  .icon-btn:hover { color: var(--text); background: rgba(255, 255, 255, .05); }
+}
+.icon-btn:active { transform: scale(.94); transition: transform 90ms var(--spring); }
+
+/* ---- Top bar ---- */
+
+.bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(44px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) max(4px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+.bar > * { pointer-events: auto; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding-right: 6px;
+  color: var(--text);
+  text-decoration: none;
+  font: 600 18px/1 var(--serif);
+  letter-spacing: .005em;
+}
+.brand .mark { width: 21px; height: 23px; flex: none; }
+.bar-tools { display: flex; align-items: center; }

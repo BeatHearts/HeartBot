@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e2a21">
+<meta name="description" content="Play Hearts in your browser against neural networks trained by self-play, or against simple rule bots.">
+<title>BeatHearts · Play Hearts against trained bots</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/table.css">
+<!-- The whole module graph at once, instead of one import level per round trip -->
+<link rel="modulepreload" href="js/play/main.js">
+<link rel="modulepreload" href="js/play/table.js">
+<link rel="modulepreload" href="js/play/game.js">
+<link rel="modulepreload" href="js/play/sheets.js">
+<link rel="modulepreload" href="js/play/hand.js">
+<link rel="modulepreload" href="js/play/layout.js">
+<link rel="modulepreload" href="js/play/loader.js">
+<link rel="modulepreload" href="js/play/anim.js">
+<link rel="modulepreload" href="js/play/sound.js">
+<link rel="modulepreload" href="js/play/narrate.js">
+<link rel="modulepreload" href="js/play/store.js">
+<link rel="modulepreload" href="js/pages/data.js">
+<link rel="modulepreload" href="js/ui/card-art.js">
+<link rel="modulepreload" href="js/ui/art.js">
+<link rel="modulepreload" href="js/game/rng.js">
+<link rel="modulepreload" href="js/game/cards.js">
+<link rel="modulepreload" href="js/game/match.js">
+<link rel="modulepreload" href="js/game/engine.js">
+<link rel="modulepreload" href="js/game/encode.js">
+<link rel="modulepreload" href="js/bots/registry.js">
+<link rel="modulepreload" href="js/bots/net.js">
+<link rel="modulepreload" href="js/bots/neural.js">
+<link rel="modulepreload" href="js/bots/rules.js">
+</head>
+<body class="play">
+<header class="bar">
+  <a class="brand" href="./" aria-label="BeatHearts, home"><span data-brand-mark></span><span class="brand-word">BeatHearts</span></a>
+  <div class="bar-tools">
+    <button type="button" class="icon-btn" id="sound-btn" aria-pressed="false" aria-label="Mute sound"></button>
+    <button type="button" class="icon-btn" id="menu-btn" data-icon="menu" aria-label="Menu" aria-haspopup="dialog"></button>
+  </div>
+</header>
+
+<main class="table" aria-label="Hearts table">
+  <h1 class="sr-only">BeatHearts: a Hearts table</h1>
+  <div class="safe-probe" aria-hidden="true"></div>
+  <div class="seat" data-seat="2" role="group" hidden></div>
+  <div class="seat" data-seat="1" role="group" hidden></div>
+  <div class="seat" data-seat="3" role="group" hidden></div>
+  <div class="seat" data-seat="0" role="group" hidden></div>
+  <div class="centre-tap" aria-hidden="true"></div>
+  <div class="tricks" aria-hidden="true"></div>
+  <div class="deck card back" aria-hidden="true" hidden></div>
+  <p class="caption" aria-hidden="true"></p>
+  <div class="prompt" hidden>
+    <p class="prompt-text"></p>
+    <button type="button" class="btn-primary pass-btn" hidden>Pass</button>
+  </div>
+  <div class="you" role="group" aria-label="You" hidden>
+    <span class="you-name">You</span><b class="score num">0</b>
+    <div class="captured" aria-hidden="true"></div>
+  </div>
+  <div class="hand" role="group" aria-label="Your hand"></div>
+  <p class="note" aria-hidden="true"></p>
+  <p class="hint-note" aria-hidden="true"></p>
+  <div class="boot-note" role="alert">
+    <h2>The table couldn’t start</h2>
+    <p>Browsers block the game’s scripts when this page is opened as a file. Serve the website folder over http instead: run <code>python3 -m http.server</code> inside it and open <code>http://localhost:8000</code>.</p>
+    <p><a href="rules.html">Rules</a> · <a href="bots.html">Bots</a> · <a href="about.html">About</a></p>
+  </div>
+  <noscript>
+    <div class="boot-note is-shown">
+      <h2>The table needs JavaScript</h2>
+      <p>Turn it on to play. The <a href="rules.html">Rules</a>, <a href="bots.html">Bots</a> and <a href="about.html">About</a> pages work without it.</p>
+    </div>
+  </noscript>
+</main>
+
+<section class="start paper on-paper" aria-labelledby="start-title"></section>
+<div class="flights" aria-hidden="true"></div>
+<div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
+<script type="module" src="js/play/main.js"></script>
+<script>
+  // Opened as a file, the module above is blocked: say why instead of showing an empty table
+  if (location.protocol === 'file:') document.documentElement.classList.add('no-modules');
+</script>
+</body>
+</html>
