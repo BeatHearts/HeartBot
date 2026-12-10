@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e2a21">
+<meta name="description" content="The rules of Hearts as BeatHearts plays them: passing, tricks, hearts and the queen of spades, shooting the moon, and the end of the game.">
+<title>Rules · BeatHearts</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/pages.css">
+<script type="module" src="js/pages.js"></script>
+</head>
+<body class="page" data-page="rules">
+<a class="skip" href="#main">Skip to the rules</a>
+<header class="page-bar">
+  <a class="brand" href="./" aria-label="BeatHearts, play"><span data-brand-mark></span><span class="brand-word">BeatHearts</span></a>
+  <nav class="page-nav" aria-label="Main">
+    <a href="./">Play</a>
+    <a href="bots.html">Bots</a>
+    <a href="rules.html" aria-current="page">Rules</a>
+    <a href="about.html">About</a>
+  </nav>
+</header>
+
+<main id="main" class="sheet" tabindex="-1">
+  <h1>How to play Hearts</h1>
+  <p class="lede">Four players, 13 cards each, and you want to avoid hearts and the queen of spades. Each hand follows the default rules of <a href="https://github.com/google-deepmind/open_spiel/blob/v2.0.2/open_spiel/games/hearts/hearts.h">OpenSpiel’s Hearts game</a>, the version our bots trained on. The passing order and the end at 100 points follow the standard rules on <a href="https://www.pagat.com/reverse/hearts.html">pagat.com</a>.</p>
+
+  <section aria-labelledby="goal">
+    <h2 id="goal">The goal</h2>
+    <p>Every heart you take costs you 1 point. The queen of spades, the Q♠, costs 13. Nothing else counts, so each hand has 26 points in it. Points add up over several hands, and the lowest total wins.</p>
+    <figure class="pic">
+      <div class="pic-row">
+        <div class="pic-group">
+          <div class="fan" role="img" aria-label="The 13 hearts, from the 2 to the ace">
+            <span class="pc" data-card="2♥"></span><span class="pc" data-card="3♥"></span><span class="pc" data-card="4♥"></span><span class="pc" data-card="5♥"></span><span class="pc" data-card="6♥"></span><span class="pc" data-card="7♥"></span><span class="pc" data-card="8♥"></span><span class="pc" data-card="9♥"></span><span class="pc" data-card="10♥"></span><span class="pc" data-card="J♥"></span><span class="pc" data-card="Q♥"></span><span class="pc" data-card="K♥"></span><span class="pc" data-card="A♥"></span>
+          </div>
+          <span class="pic-cap"><b>1 point</b> each</span>
+        </div>
+        <div class="pic-group">
+          <span class="pc" data-card="Q♠"></span>
+          <span class="pic-cap"><b>13 points</b></span>
+        </div>
+      </div>
+    </figure>
+    <p>Play goes clockwise. At this table you sit at the bottom: after you comes the player on your left, then across, then right.</p>
+  </section>
+
+  <section aria-labelledby="passing">
+    <h2 id="passing">Passing</h2>
+    <p>Before each hand is played, everyone picks 3 cards and passes them. You choose yours before you see what you will get. The direction turns from hand to hand:</p>
+    <ol class="cycle">
+      <li><span class="n">Hand 1</span><span class="dir">to the left</span><span class="arrow" aria-hidden="true">←</span></li>
+      <li><span class="n">Hand 2</span><span class="dir">to the right</span><span class="arrow" aria-hidden="true">→</span></li>
+      <li><span class="n">Hand 3</span><span class="dir">across</span><span class="arrow" aria-hidden="true">↑</span></li>
+      <li><span class="n">Hand 4</span><span class="dir">no passing</span><span class="arrow" aria-hidden="true">·</span></li>
+    </ol>
+    <p>Then it starts again with the left.</p>
+  </section>
+
+  <section aria-labelledby="trick">
+    <h2 id="trick">Playing a trick</h2>
+    <p>A trick is one card from each player. Whoever holds the 2♣ leads it to start the hand. After that, the winner of each trick leads the next one.</p>
+    <p>If you have a card of the suit that was led, you must play one. If you don’t, play any card. The highest card of the led suit wins, aces high. A card of another suit can’t win, however high it is.</p>
+    <figure class="pic">
+      <div class="felt-scrap" role="img" aria-label="A trick: the 9 of spades led, the king of spades wins, the 4 of spades follows, and the ace of diamonds can't win">
+        <div class="pic-group"><span class="pc" data-card="9♠"></span><span class="pic-cap">Led</span></div>
+        <div class="pic-group"><span class="pc is-win" data-card="K♠"></span><span class="pic-cap"><b>Wins</b></span></div>
+        <div class="pic-group"><span class="pc" data-card="4♠"></span><span class="pic-cap">Follows</span></div>
+        <div class="pic-group"><span class="pc" data-card="A♦"></span><span class="pic-cap">No spades</span></div>
+      </div>
+      <figcaption>Spades were led, so the K♠ takes the trick. The A♦ can’t win: it isn’t a spade.</figcaption>
+    </figure>
+    <p>On the first trick nobody may play a heart or the Q♠, unless their hand has nothing else.</p>
+    <figure class="pic">
+      <div class="pic-row">
+        <div class="pic-group">
+          <span class="pc" data-card="2♣"></span>
+          <span class="pic-cap">Led</span>
+        </div>
+        <div class="pic-group">
+          <div class="cards">
+            <span class="pc" data-card="4♦"></span>
+            <span class="pc" data-card="10♦"></span>
+            <span class="pc is-no" data-card="Q♠"></span>
+            <span class="pc is-no" data-card="9♥"></span>
+          </div>
+          <span class="pic-cap">Your cards, with no clubs</span>
+        </div>
+      </div>
+      <figcaption>With no clubs on the first trick, you may play the 4♦ or the 10♦, but not the Q♠ or a heart.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="hearts">
+    <h2 id="hearts">Hearts and the Q♠</h2>
+    <p>You can’t lead a heart until hearts are broken. They break the first time anyone plays a heart or the Q♠. Until then, lead another suit. If you hold nothing but hearts, you may lead one anyway.</p>
+    <p>The Q♠ itself can be led at any time after the first trick. Whoever takes it takes 13 points.</p>
+  </section>
+
+  <section aria-labelledby="moon">
+    <h2 id="moon">Shooting the moon</h2>
+    <p>Take all 26 points in one hand, every heart and the Q♠, and you have shot the moon. You score 0 for that hand, and everyone else scores 26.</p>
+    <table class="ruled moon">
+      <caption class="sr-only">An example hand where you take every point</caption>
+      <thead><tr><td></td><th scope="col" class="num">You</th><th scope="col" class="num">Left</th><th scope="col" class="num">Across</th><th scope="col" class="num">Right</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Points taken</th><td class="num">26</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+        <tr><th scope="row">Score for the hand</th><td class="num">0</td><td class="num">26</td><td class="num">26</td><td class="num">26</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="end">
+    <h2 id="end">The end of the game</h2>
+    <p>Scores add up from hand to hand. When a hand ends with someone at 100 points or more, the game is over. The lowest total wins, and players tied for the lowest share the win.</p>
+  </section>
+
+  <section aria-labelledby="here">
+    <h2 id="here">At this table</h2>
+    <p>Tap a card to lift it and tap it again to play it, or drag it up onto the table. With a mouse, click it. Cards you can’t play are shaded, and tapping one says why.</p>
+    <p>Keys: <kbd><span aria-hidden="true">←</span><span class="sr-only">Left arrow</span></kbd> <kbd><span aria-hidden="true">→</span><span class="sr-only">Right arrow</span></kbd> move across your cards, <kbd>Enter</kbd> plays one, <kbd>H</kbd> shows a hint and <kbd>L</kbd> the last trick.</p>
+  </section>
+</main>
+
+<footer class="page-foot">
+  <p>Everything runs in your browser. <a href="https://github.com/BeatHearts/HeartBot">Code on GitHub</a></p>
+</footer>
+</body>
+</html>

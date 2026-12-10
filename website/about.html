@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e2a21">
+<meta name="description" content="How the BeatHearts bots were trained with reinforcement learning, how the two designs compare, and how the site runs in your browser.">
+<title>About · BeatHearts</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/pages.css">
+<script type="module" src="js/pages.js"></script>
+</head>
+<body class="page" data-page="about">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="page-bar">
+  <a class="brand" href="./" aria-label="BeatHearts, play"><span data-brand-mark></span><span class="brand-word">BeatHearts</span></a>
+  <nav class="page-nav" aria-label="Main">
+    <a href="./">Play</a>
+    <a href="bots.html">Bots</a>
+    <a href="rules.html">Rules</a>
+    <a href="about.html" aria-current="page">About</a>
+  </nav>
+</header>
+
+<main id="main" class="sheet" tabindex="-1">
+  <h1>About</h1>
+  <p class="lede">BeatHearts is a Hearts table that runs in your browser. We are <a href="https://www.linkedin.com/in/ndisha/">Nujhat Ahmed Disha</a> and <a href="https://smanahian.com">S M A Nahian</a>, and we built it as part of our class project for MIT 6.7920, Reinforcement Learning. You can play against <span data-fill="bots">the bots we trained, and against rule bots</span>.</p>
+
+  <section aria-labelledby="designs">
+    <h2 id="designs">Two designs</h2>
+    <p><strong>Soloist (System&nbsp;A)</strong> is one neural network. It reads the <span data-fill="input">1,040</span> numbers that describe what its seat can see, scores every card and plays the best legal one.</p>
+    <p><strong>Ensemble (System&nbsp;B)</strong> has five specialist networks, two for passing and three for playing, plus a selector network that picks which specialist makes each move. One passer and one player aim for the moon, and another player tries to block other players’ moon shots. We adapted this idea from a <a href="https://doi.org/10.55730/1300-0632.3940">2022 paper</a> by Demirdöver, Baykal and Alpaslan at Middle East Technical University, but trained it our own way. The <a href="bots.html">Bots page</a> has the details.</p>
+  </section>
+
+  <section aria-labelledby="learned">
+    <h2 id="learned">How the bots learned</h2>
+    <p>Each bot learned by playing millions of practice hands. In each hand, two of its three opponents were saved copies of itself and the third was a rule bot. We trained them with PPO (proximal policy optimization), a reinforcement learning method from a <a href="https://arxiv.org/abs/1707.06347">2017 paper</a> by Schulman and colleagues at OpenAI. We used the version of PPO in the <a href="https://github.com/Stable-Baselines-Team/stable-baselines3-contrib">sb3-contrib</a> library. A bot’s reward for a hand was minus its score for that hand, so a lower score meant a higher reward. The two Ensemble specialists that aim for the moon were rewarded for taking points instead, with a bonus for taking all 26.</p>
+  </section>
+
+  <section aria-labelledby="found">
+    <h2 id="found">What we found</h2>
+    <p>We measured both designs against <a href="https://github.com/nathansttt/hearts">xinxin</a>, a search-based Hearts program by Nathan Sturtevant that <a href="https://github.com/google-deepmind/open_spiel">OpenSpiel</a> offers as an optional bot. In every setting we tested, after both 1 million and 3 million training hands, Soloist (System&nbsp;A) took 0.4 to 1.0 fewer points per hand than Ensemble (System&nbsp;B). Every one of these gaps was statistically significant (p&nbsp;&lt;&nbsp;0.05). In our tests, the single network did better than the team of specialists. The <a href="bots.html#strength">Bots page</a> lists the numbers for the bots on this site.</p>
+  </section>
+
+  <section aria-labelledby="site">
+    <h2 id="site">How this site works</h2>
+    <p>The game, the rule bots and the trained networks all run in your browser, in plain JavaScript. Your browser downloads the trained bots’ weights from this site and runs the networks on your device. The downloads are <span data-fill="sizes">0.7&nbsp;MB for Soloist (System&nbsp;A) and 4.1&nbsp;MB for Ensemble (System&nbsp;B)</span>. The site sends nothing back: your settings, your record and an unfinished game stay in your browser’s storage.</p>
+    <p>The code is on GitHub: <a href="https://github.com/BeatHearts/HeartBot">BeatHearts/HeartBot</a>.</p>
+  </section>
+</main>
+
+<footer class="page-foot">
+  <p>Everything runs in your browser. <a href="https://github.com/BeatHearts/HeartBot">Code on GitHub</a></p>
+</footer>
+</body>
+</html>

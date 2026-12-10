@@ -1,0 +1,260 @@
+/* The pages around the table (rules, bots, about, 404): the same felt, with a sheet of cream
+   paper laid on it. Uses base.css for colours, type, cards, avatars and buttons. */
+
+body.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ---- The bar: brand and the four links, in one row even on a 360px phone ---- */
+
+.page-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: calc(52px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px));
+}
+.page-nav { display: flex; align-items: center; }
+.page-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  padding: 0 9px;
+  color: var(--text);
+  font: 500 16px/1 var(--sans);
+  text-decoration: none;
+  border-radius: 8px;
+}
+.page-nav a[aria-current="page"] {
+  color: var(--brass);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 7px;
+}
+@media (hover: hover) {
+  .page-nav a:not([aria-current]):hover { background: rgba(255, 255, 255, .06); }
+}
+@media (max-width: 459px) {
+  .page-bar .brand-word { display: none; }
+  .page-bar { padding-left: max(6px, env(safe-area-inset-left, 0px)); }
+  .page-bar .brand { min-width: 44px; justify-content: center; padding-right: 0; }
+  .page-nav a { padding: 0 8px; font-size: 15.5px; }
+}
+@media (min-width: 768px) {
+  .page-bar { min-height: calc(60px + env(safe-area-inset-top, 0px)); padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .page-bar .brand { font-size: 20px; }
+}
+
+/* ---- The sheet ---- */
+
+.sheet {
+  width: min(680px, calc(100% - 16px));
+  margin: 2px auto 0;
+  padding: 26px 20px 34px;
+  border-radius: 12px;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: var(--grain), linear-gradient(180deg, var(--paper-hi) 0%, var(--paper) 100%);
+  background-size: 160px 160px, 100% 100%;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 12px 34px rgba(0, 0, 0, .34);
+  font: 400 17px/1.6 var(--sans);
+}
+.sheet:focus { outline: none; }
+@media (min-width: 560px) {
+  .sheet { padding: 40px 48px 48px; border-radius: 14px; margin-top: 8px; }
+}
+
+.sheet h1 { margin: 0 0 10px; font: 600 31px/1.15 var(--serif); letter-spacing: -.005em; }
+.sheet h2 { margin: 38px 0 8px; font: 600 23px/1.25 var(--serif); }
+.sheet p { margin: 0 0 14px; max-width: 34em; }
+.sheet .lede { font-size: 18px; color: #3e3c37; }
+@media (min-width: 560px) {
+  .sheet h1 { font-size: 36px; }
+}
+.sheet a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(138, 100, 32, .75); }
+@media (hover: hover) {
+  .sheet a:hover { text-decoration-color: currentColor; }
+}
+.sheet strong { font-weight: 650; }
+.sheet kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 1px 6px;
+  border-radius: 5px;
+  text-align: center;
+  font: 600 14px/1.5 var(--sans);
+  background: var(--stock-hi);
+  box-shadow: inset 0 0 0 1px var(--edge), 0 1px 0 #cbbfa6;
+}
+.go { font-weight: 600; white-space: nowrap; }
+/* "Play against ..." links: a full 44px finger target */
+a.go { display: inline-flex; align-items: center; min-height: 44px; }
+.rule-list a.go { grid-column: 2; justify-self: start; margin-top: -4px; }
+
+/* ---- Tables: ruled, quiet ---- */
+
+.ruled { width: 100%; margin: 6px 0 14px; border-collapse: collapse; font-size: 16px; }
+.ruled th, .ruled td { padding: 9px 10px 9px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
+.ruled thead th { padding-top: 0; font-weight: 600; font-size: 14px; color: var(--ink-2); vertical-align: bottom; }
+.ruled .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ruled thead .num { white-space: normal; } /* "Hands trained" may wrap, so the table fits a 360px phone */
+.ruled tbody th { font-weight: 600; }
+.ruled tr.is-ref th, .ruled tr.is-ref td { color: var(--ink-2); font-weight: 400; }
+.table-note { font-size: 15px; color: var(--ink-2); }
+
+/* A name with its avatar */
+.who { display: inline-flex; align-items: center; gap: 10px; }
+.who .avatar { --av: 30px; }
+.ruled .who { gap: 8px; white-space: nowrap; }
+.ruled .who .avatar { --av: 24px; }
+.ruled.moon { table-layout: fixed; }
+.ruled.moon tbody th { width: 42%; }
+@media (max-width: 459px) {
+  .ruled { font-size: 15px; }
+  .ruled th, .ruled td { padding-right: 8px; }
+}
+
+/* ---- Card pictures (rules) ---- */
+
+.pc { position: relative; display: inline-block; flex: none; }
+.pc .card { position: relative; --w: 64px; display: block; }
+.pic { margin: 18px 0 22px; }
+.pic figcaption { margin-top: 10px; font-size: 15px; line-height: 1.5; color: var(--ink-2); max-width: 34em; }
+.pic-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 26px; }
+.pic-group { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+.pic-cap { font-size: 14px; line-height: 1.3; color: var(--ink-2); }
+.pic-cap b { color: var(--ink); font-weight: 600; }
+.cards { display: flex; gap: 8px; }
+.pc.is-win .card { box-shadow: inset 0 0 0 1px var(--edge), 0 0 0 2px var(--brass), 0 0 10px rgba(215, 179, 106, .55), var(--sh-rest); }
+.pc.is-no .card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: rgba(239, 230, 211, .55);
+}
+.pc.is-no::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 70%;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--red);
+  transform: translate(-50%, -50%) rotate(-55deg);
+}
+/* A trick on a scrap of felt */
+.felt-scrap {
+  display: inline-flex;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  background-color: var(--felt);
+  background-image: var(--weave), radial-gradient(120% 120% at 50% 40%, var(--felt-lamp), var(--felt));
+  box-shadow: inset 0 1px 6px rgba(0, 0, 0, .45);
+}
+.felt-scrap .pic-group { align-items: center; }
+.felt-scrap .pic-cap { color: var(--text-2); }
+.felt-scrap .pic-cap b { color: var(--brass); }
+/* Thirteen hearts in an overlapped row */
+.fan { display: flex; }
+.fan .pc + .pc { margin-left: -44px; }
+@media (max-width: 459px) {
+  .pc .card { --w: 54px; }
+  .fan .pc + .pc { margin-left: -41px; }
+  .felt-scrap { gap: 6px; padding: 12px; }
+  .felt-scrap .pc .card { --w: 50px; }
+}
+
+/* The passing cycle */
+.cycle { margin: 8px 0 16px; padding: 0; list-style: none; border-top: 1px solid var(--rule); max-width: 26em; }
+.cycle li { display: flex; align-items: baseline; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.cycle .n { width: 4.6em; color: var(--ink-2); font-size: 15px; font-variant-numeric: tabular-nums; }
+.cycle .dir { font-weight: 600; }
+.cycle .arrow { margin-left: auto; font-size: 19px; line-height: 1; color: var(--ink-2); }
+
+/* ---- Bots ---- */
+
+.bot { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--rule); }
+.bot-head { display: flex; align-items: center; gap: 14px; }
+.bot-head .avatar { --av: 48px; }
+.bot-head h2 { margin: 0; }
+.bot-kind { margin: 2px 0 0; font-size: 15px; color: var(--ink-2); }
+.bot-body { margin-top: 14px; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 4px 0 14px; font-size: 16px; }
+.facts dt { color: var(--ink-2); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.rule-list { margin: 10px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.rule-list li { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: start; padding: 13px 0; border-bottom: 1px solid var(--rule); }
+.rule-list .avatar { --av: 36px; grid-row: span 2; margin-top: 2px; }
+.rule-list .name { font-weight: 650; }
+.rule-list p { margin: 0; font-size: 16px; line-height: 1.5; }
+
+/* ---- Footer ---- */
+
+.page-foot {
+  width: min(680px, calc(100% - 16px));
+  margin: 0 auto;
+  padding: 18px 4px calc(26px + env(safe-area-inset-bottom, 0px));
+  font-size: 14px;
+  color: var(--text-2);
+}
+.page-foot p { margin: 0; }
+.page-foot a { color: var(--text); text-underline-offset: 3px; text-decoration-color: rgba(239, 233, 220, .4); }
+
+/* ---- 404: a face-down card that turns over ---- */
+
+.lost {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 24px 20px 60px;
+  text-align: center;
+}
+.lost-card { position: relative; width: 168px; height: 235px; perspective: 900px; }
+.lost-card .flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: turn-over 700ms cubic-bezier(.2, .8, .2, 1) 450ms both;
+}
+.lost-card .card { --w: 168px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.lost-card .front {
+  display: grid;
+  place-items: center;
+  padding: 22px 18px;
+  transform: rotateY(180deg);
+  color: var(--ink);
+  font: 600 20px/1.3 var(--serif);
+}
+.lost-card .front::before, .lost-card .front::after {
+  content: "?";
+  position: absolute;
+  font: 600 22px/1 var(--serif);
+  color: var(--red);
+}
+.lost-card .front::before { left: 12px; top: 10px; }
+.lost-card .front::after { inset: auto; right: 12px; bottom: 10px; opacity: 1; box-shadow: none; transform: rotate(180deg); }
+@keyframes turn-over {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(180deg); }
+}
+.lost h1 { margin: 0; font: 600 26px/1.2 var(--serif); }
+.lost p { margin: 0; max-width: 26em; color: var(--text-2); }
+.lost a { color: var(--text); text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .lost-card .flip { animation: none; transform: rotateY(180deg); }
+}

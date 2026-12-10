@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e2a21">
+<meta name="description" content="The bots at the BeatHearts table: neural networks trained by self-play, simple rule bots, and how strong each one is.">
+<title>Bots · BeatHearts</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/pages.css">
+<script type="module" src="js/pages.js"></script>
+</head>
+<body class="page" data-page="bots">
+<a class="skip" href="#main">Skip to the bots</a>
+<header class="page-bar">
+  <a class="brand" href="./" aria-label="BeatHearts, play"><span data-brand-mark></span><span class="brand-word">BeatHearts</span></a>
+  <nav class="page-nav" aria-label="Main">
+    <a href="./">Play</a>
+    <a href="bots.html" aria-current="page">Bots</a>
+    <a href="rules.html">Rules</a>
+    <a href="about.html">About</a>
+  </nav>
+</header>
+
+<main id="main" class="sheet" tabindex="-1">
+  <h1>The bots</h1>
+  <p class="lede" id="bots-lede">These bots can sit at the table: some we trained with reinforcement learning for our MIT 6.7920 class project, and some that follow fixed rules. You choose who fills the other three seats.</p>
+
+  <section aria-labelledby="strength">
+    <h2 id="strength">How strong they are</h2>
+    <table class="ruled">
+      <thead>
+        <tr><th scope="col">Bot</th><th scope="col" class="num">Hands trained</th><th scope="col" class="num">Best move</th><th scope="col" class="num">Sampled</th></tr>
+      </thead>
+      <tbody id="strength-body">
+        <tr class="is-ref"><th scope="row">xinxin itself</th><td class="num">–</td><td class="num">8.58</td><td class="num">–</td></tr>
+      </tbody>
+    </table>
+    <p class="table-note">Average points per hand against three copies of <a href="https://github.com/nathansttt/hearts">xinxin</a>, a search-based Hearts program by Nathan Sturtevant that <a href="https://github.com/google-deepmind/open_spiel">OpenSpiel</a> offers as an optional bot. Lower is better. The last row is xinxin itself in the same seat. Best move: the bot always plays its top-scoring card, as it does at this table. Sampled: it picks at random using its network’s probabilities, as in training.</p>
+  </section>
+
+  <div id="trained" aria-busy="true"><!-- One section per trained bot, from bots/manifest.json (js/pages/bots.js) --></div>
+  <noscript><p>Turn on JavaScript to see the trained bots.</p></noscript>
+
+  <section class="bot" aria-labelledby="rule-bots">
+    <h2 id="rule-bots">Rule bots</h2>
+    <p>These follow fixed rules and don’t learn. They weren’t measured against xinxin.</p>
+    <ul class="rule-list" id="rule-list"></ul>
+  </section>
+
+  <p class="table-note">The <a href="about.html">About page</a> explains how the trained bots learned and what we found.</p>
+</main>
+
+<footer class="page-foot">
+  <p>Everything runs in your browser. <a href="https://github.com/BeatHearts/HeartBot">Code on GitHub</a></p>
+</footer>
+</body>
+</html>
