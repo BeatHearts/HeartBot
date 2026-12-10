@@ -1,0 +1,46 @@
+# Publishes the website/ folder to https://beathearts.github.io on every push to the website branch.
+# GitHub serves an organization's site from the repo named <org>.github.io, so this workflow tests
+# the game engine and bots, then copies website/ to BeatHearts/beathearts.github.io (branch main).
+# One-time setup first: bash scripts/setup_pages.sh (makes that repo and the deploy key).
+name: Website
+
+on:
+  push:
+    branches: [website]
+    paths:
+      - "website/**"
+      - "tests/web/**"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  test-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+
+      - name: Test the game engine and bots
+        run: node --test tests/web/*.test.mjs
+
+      - name: Publish to beathearts.github.io
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          deploy_key: ${{ secrets.PAGES_DEPLOY_KEY }}
+          external_repository: BeatHearts/beathearts.github.io
+          publish_branch: main
+          publish_dir: ./website
+          force_orphan: true  # keep one commit there, so old model files don't pile up
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          full_commit_message: Publish website from BeatHearts/HeartBot@${{ github.sha }}
