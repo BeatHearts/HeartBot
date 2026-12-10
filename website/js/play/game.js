@@ -16,6 +16,7 @@ const FAILED = Symbol('failed'); // a bot couldn't be loaded
 export const PASS_CYCLE = [1, 3, 2, 0]; // left, right, across, keep
 // The demo starts on the hand without passing, so the first card is played sooner
 export const DEMO_PASS_CYCLE = [0, 1, 3, 2];
+const RECEIVED_MS = 2500; // how long the cards you got stay face up in the middle (a tap moves on)
 
 // What a bot remembers during a hand: System B's last specialist per seat, the Opportunist's plan
 export function memoryOf(bot) {
@@ -276,7 +277,12 @@ export class Session {
     const senders = this.human ? [1, 2, 3] : [0, 1, 2, 3];
     const received = await this.guard(this.view.exchange(st, dir, senders, mine));
     if (this.human && received.length) {
-      this.say(`You got the ${received.map(cardLongName).join(', the ')} from ${this.nameOf(gives)}.`);
+      const giver = this.nameOf(gives);
+      this.view.caption(`From ${giver}`, 0);
+      this.say(`You got the ${received.map(cardLongName).join(', the ')} from ${giver}.`);
+      await this.guard(this.view.pauseFor(this.pace === SPEEDS.instant ? 0 : RECEIVED_MS));
+      this.view.caption(null);
+      await this.guard(this.view.takeReceived(st));
     }
   }
 

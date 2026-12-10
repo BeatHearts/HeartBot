@@ -55,6 +55,7 @@ export class TableView {
     this.captured = [[], [], [], []];
     this.taken = [0, 0, 0, 0]; // points taken since the totals were last set
     this.trick = [null, null, null, null]; // per seat: {card, el, jitter}
+    this.receivedEls = null; // the cards you got in the pass, face up in the middle: [{card, el}]
     this.L = null;
     this.captionTimer = 0;
     this.noteTimer = 0;
@@ -211,6 +212,13 @@ export class TableView {
     for (let s = 0; s < 4; s++) {
       const t = this.trick[s];
       if (t) t.el.style.transform = poseTransform(this.slotPose(s, t.jitter), L.tw);
+    }
+    if (this.receivedEls) {
+      const { w, poses } = this.receivedLayout(this.receivedEls.length);
+      this.receivedEls.forEach((r, i) => {
+        r.el.style.setProperty('--w', `${w}px`);
+        r.el.style.transform = poseTransform(poses[i], w);
+      });
     }
     const c = L.caption;
     this.captionEl.style.transform = `translate(${(c.x - c.w / 2).toFixed(1)}px, ${c.y.toFixed(1)}px)`;
@@ -547,6 +555,7 @@ export class TableView {
   // up as they land in your sorted hand. A tap skips it (skipDeal).
   async deal(state) {
     this.clearMoon();
+    this.clearReceived();
     this.clearTrick();
     this.clearCaptured();
     const hand = this.human ? state.hand(0) : [];
@@ -643,25 +652,85 @@ export class TableView {
     });
     let received = [];
     if (this.human) {
+      // The cards you get land face up in the middle of the table; takeReceived puts them in your hand
       received = state.received(0);
-      const giver = (4 - dir) % 4;
-      const from = this.seatPose(giver);
-      this.hand.setCards(state.hand(0), new Set(received));
-      this.hand.markNew(received);
-      received.forEach((c, i) => {
-        const to = { ...this.hand.poseOf(c), w: L.cw };
-        jobs.push(fly({ from, to, face: this.hooks.face(c), flip: 'toFace', flipAt: 0.65, duration: 380, delay: 60 + i * 40, easing: EASE_OUT }).then((el) => {
-          drop(el);
-          if (gen === this.gen) this.hand.buttonOf(c)?.classList.remove('is-coming');
+      const from = this.seatPose((4 - dir) % 4);
+      this.hand.setCards(state.hand(0).filter((c) => !received.includes(c)));
+      const { w, poses } = this.receivedLayout(received.length);
+      this.receivedEls = received.map((c, i) => {
+        const el = document.createElement('div');
+        el.className = 'card tcard';
+        el.innerHTML = this.hooks.face(c);
+        el.style.setProperty('--w', `${w}px`);
+        el.style.transform = poseTransform(poses[i], w);
+        el.style.visibility = 'hidden'; // until its flight lands
+        this.trickEl.append(el);
+        jobs.push(fly({ from, to: { ...poses[i], w }, face: this.hooks.face(c), flip: 'toFace', flipAt: 0.5, duration: 420, delay: 60 + i * 60, easing: EASE_OUT }).then((f) => {
+          drop(f);
+          el.style.visibility = '';
         }));
+        return { card: c, el };
       });
     }
     if (jobs.length) this.hooks.sound?.('place', { soft: true });
     await Promise.all(jobs);
     if (gen !== this.gen) return received;
     for (let seat = 0; seat < 4; seat++) if (seat !== 0 || !this.human) this.setCount(seat, state.handSize(seat));
-    if (this.human) this.hand.setCards(state.hand(0));
     return received;
+  }
+
+  // The n cards you got, side by side in the middle of the table: trick-card size, or smaller
+  // where that row would not fit between the side seats
+  receivedLayout(n) {
+    const L = this.L;
+    const room = L.fanW || Math.min(L.W - 28, 660);
+    const w = Math.min(L.tw, room / (n + (n - 1) * 0.12));
+    const poses = Array.from({ length: n }, (_, i) => ({ x: L.trick.x + (i - (n - 1) / 2) * w * 1.12, y: L.trick.y, rot: 0 }));
+    return { w, poses };
+  }
+
+  // The cards you got go from the middle of the table into your hand, marked as new
+  async takeReceived(state) {
+    const shown = this.receivedEls;
+    if (!shown) return;
+    this.receivedEls = null;
+    const L = this.L;
+    const gen = this.gen;
+    const cards = shown.map((r) => r.card);
+    const { w, poses } = this.receivedLayout(shown.length);
+    this.hand.setCards(state.hand(0), new Set(cards));
+    this.hand.markNew(cards);
+    this.hooks.sound?.('place', { soft: true });
+    await Promise.all(shown.map(({ card, el }, i) => {
+      const from = { ...poses[i], w };
+      el.remove();
+      return fly({ from, to: { ...this.hand.poseOf(card), w: L.cw }, face: this.hooks.face(card), duration: 380, delay: i * 40, easing: EASE_OUT }).then((f) => {
+        drop(f);
+        if (gen === this.gen) this.hand.buttonOf(card)?.classList.remove('is-coming');
+      });
+    }));
+    if (gen === this.gen) this.hand.setCards(state.hand(0));
+  }
+
+  clearReceived() {
+    for (const r of this.receivedEls || []) r.el.remove();
+    this.receivedEls = null;
+  }
+
+  // Resolves after ms, or sooner at a tap, click or key press
+  pauseFor(ms) {
+    if (ms <= 0) return Promise.resolve();
+    return new Promise((resolve) => {
+      const end = () => {
+        clearTimeout(timer);
+        document.removeEventListener('pointerdown', end, true);
+        document.removeEventListener('keydown', end, true);
+        resolve();
+      };
+      const timer = setTimeout(end, ms);
+      document.addEventListener('pointerdown', end, true);
+      document.addEventListener('keydown', end, true);
+    });
   }
 
   // ---- The last trick ----
@@ -710,6 +779,7 @@ export class TableView {
 
   sync(state, scores) {
     this.clearMoon();
+    this.clearReceived();
     this.clearTrick();
     this.clearCaptured();
     this.setTotals(scores);
@@ -739,6 +809,7 @@ export class TableView {
     this.gen++;
     this.waitingSeat = -1;
     this.clearMoon();
+    this.clearReceived();
     cancelFlights();
     this.dealing = false;
     this.deckEl.hidden = true;
