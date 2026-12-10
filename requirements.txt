@@ -1,0 +1,9 @@
+# Python 3.11. Testing against xinxin also needs OpenSpiel built from source with
+# OPEN_SPIEL_BUILD_WITH_XINXIN=ON (see README.md).
+gymnasium==1.4.0
+numpy==2.4.6
+open_spiel==2.0.2
+pytest==9.2.0
+sb3-contrib==2.9.2
+stable-baselines3==2.9.2
+torch==2.15.0

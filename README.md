@@ -26,7 +26,7 @@ Python 3.11:
 
 ```sh
 python3.11 -m venv .venv
-.venv/bin/pip install open_spiel==2.0.2 stable-baselines3==2.9.2 sb3-contrib==2.9.2 torch numpy gymnasium pytest
+.venv/bin/pip install -r requirements.txt
 ```
 
 Testing against xinxin needs OpenSpiel built from source with `OPEN_SPIEL_BUILD_WITH_XINXIN=ON`. The scripts expect that build's Python at `../open_spiel_xinxin/venv/bin/python`.
@@ -50,3 +50,7 @@ node --test tests/web/
 ## Credits
 
 [OpenSpiel](https://github.com/google-deepmind/open_spiel) for the Hearts game, [sb3-contrib](https://github.com/Stable-Baselines-Team/stable-baselines3-contrib) for PPO with illegal moves masked, PPO itself from [Schulman et al. (2017)](https://arxiv.org/abs/1707.06347), and [xinxin](https://github.com/nathansttt/hearts), Nathan Sturtevant's Hearts program, which we test against.
+
+## License
+
+[MIT](LICENSE)

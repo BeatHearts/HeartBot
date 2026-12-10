@@ -223,3 +223,6 @@ __marimo__/
 .claude/
 PROJECT_PROPOSAL.md
 runs/
+
+# macOS
+.DS_Store
